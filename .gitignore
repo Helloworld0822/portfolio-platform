@@ -1,6 +1,9 @@
 # Environment
 .env
 .env.local
+.env.*
+!.env.example
+gha-creds-*.json
 
 # Node
 node_modules/

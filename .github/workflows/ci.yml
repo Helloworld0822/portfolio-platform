@@ -95,5 +95,19 @@ jobs:
       - name: Build images
         run: docker compose build
 
+      - name: Validate Cloud Run deployment script
+        run: |
+          bash -n scripts/deploy-cloud-run.sh
+          sh -n deploy/cloud-run/backup.sh
+
+      - name: Build Cloud Run gateway
+        run: >-
+          docker build -f nginx/Containerfile
+          --build-arg NGINX_CONFIG=nginx/cloud-run.conf
+          -t portfolio-platform-cloud-run-nginx:check .
+
+      - name: Validate Cloud Run nginx configuration
+        run: docker run --rm portfolio-platform-cloud-run-nginx:check nginx -t
+
       - name: Confirm images exist
         run: docker image ls --filter "reference=portfolio-platform-*" --format "{{.Repository}}"

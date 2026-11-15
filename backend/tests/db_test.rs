@@ -1,6 +1,44 @@
 mod common;
 
 #[tokio::test]
+async fn invalid_database_configuration_returns_error() {
+    assert!(
+        portfolio_blog_api::db::create_pool("invalid connection string")
+            .await
+            .is_err()
+    );
+}
+
+#[tokio::test]
+async fn concurrent_startup_migrations_are_idempotent() {
+    let (pool, _db) = common::setup().await;
+    pool.get()
+        .await
+        .unwrap()
+        .batch_execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public")
+        .await
+        .unwrap();
+
+    let (first, second) = tokio::join!(
+        portfolio_blog_api::db::run_migrations(&pool),
+        portfolio_blog_api::db::run_migrations(&pool),
+    );
+    first.expect("first instance migrates successfully");
+    second.expect("second instance migrates successfully");
+    portfolio_blog_api::db::run_migrations(&pool)
+        .await
+        .expect("later startups skip applied migrations");
+
+    let conn = pool.get().await.unwrap();
+    let row = conn
+        .query_one("SELECT COUNT(*) FROM _sqlx_migrations WHERE success", &[])
+        .await
+        .unwrap();
+    assert_eq!(row.get::<_, i64>(0), 11);
+    assert!(conn.query("SELECT id FROM posts", &[]).await.is_ok());
+}
+
+#[tokio::test]
 async fn migration_creates_posts_table() {
     let (pool, _db) = common::setup().await;
     let conn = pool.get().await.expect("get connection");

@@ -1,10 +1,16 @@
 # portfolio-platform
 
-포트폴리오 사이트의 프론트엔드와 백엔드, 그리고 이를 묶어 실행하는 Compose 스택.
+포트폴리오 사이트의 프론트엔드와 백엔드. 운영 배포는 GCP Cloud Run을 사용하고,
+로컬 개발은 Compose로 실행한다.
+
+Cloud Run 프로젝트는 `portfolio-514800`이며, 리소스 준비·기존 데이터 이전·배포 방법은
+[Cloud Run 배포 가이드](docs/cloud-run.md)를 따른다.
 
 ```
 portfolio-platform/
 ├─ docker-compose.yml     # nginx + api + postgres
+├─ deploy/cloud-run/      # nginx + api Cloud Run 서비스 템플릿
+├─ scripts/deploy-cloud-run.sh # 이미지 빌드·푸시·배포·헬스체크
 ├─ .env.example           # api / postgres 환경변수 템플릿
 ├─ nginx/                 # frontend 빌드 + 정적 서빙 + /api,/uploads 리버스 프록시
 ├─ frontend/              # React 19 + TypeScript + Vite + Tailwind 4 (nginx가 빌드)
@@ -46,12 +52,17 @@ docker compose up -d --build
 | `POSTGRES_*` | postgres 컨테이너 초기화 값 |
 | `HOST_HTTP_PORT` | nginx 를 노출할 호스트 포트 |
 
+프로젝트의 GitHub 언어 비율과 비공개 여부는 API 서버 시작 시와 이후 1시간마다
+백그라운드에서 자동 갱신된다. 저장소 URL뿐 아니라 조직·계정 URL의 공개 저장소
+합산 비율도 갱신하며, GitHub 조회 실패 시에는 기존 값을 유지한다.
+갱신된 비율은 페이지를 다시 열거나 새로고침하면 표시된다.
+
 GitHub OAuth App 의 Authorization callback URL 은
 `{BACKEND_BASE_URL}/api/auth/github/callback` 로 등록해야 한다.
 
-### 배포 후 GitHub OAuth 활성화 (1회)
+### Compose 배포 후 GitHub OAuth 활성화 (1회)
 
-사이트가 이미 public 도메인에 떠 있다면 (예: `https://blog.helloworld0822.site`):
+사이트가 이미 public 도메인에 떠 있다면 (예: `https://blog.helloworld0822.xyz`):
 
 1. GitHub → Settings → Developer settings → OAuth Apps → **New OAuth App**
    - Homepage URL: `https://<your-domain>`
@@ -66,6 +77,8 @@ GitHub OAuth App 의 Authorization callback URL 은
 
 `ADMIN_GITHUB_USERNAME` 과 일치하는 GitHub 계정만 `/admin` 대시보드에 접근할 수 있고,
 다른 모든 GitHub 계정은 댓글 작성용 일반 사용자로 로그인된다.
+
+Cloud Run의 OAuth 설정은 [Secret Manager 등록 절차](docs/cloud-run.md)를 사용한다.
 
 ## API
 
@@ -199,35 +212,18 @@ npm run build
 
 ### CD (.github/workflows/deploy.yml)
 
+현재 원격의 기존 SSH Deploy 워크플로는 중지되어 있다. 아래 Cloud Run 설정을 커밋하고
+GitHub OIDC와 Variables를 준비한 뒤 다시 활성화한다. 현재 운영 서비스는 수동 배포되었다.
+
 `main` 브랜치에서 CI가 성공한 뒤, 또는 수동 디스패치(GitHub → Actions → Deploy → Run workflow)로 실행된다.
-SSH로 배포 서버에 접속해 다음을 수행한다:
+Workload Identity Federation으로 GCP에 인증하고 CI가 통과한 커밋의 nginx/API 이미지를
+Artifact Registry에 푸시한 뒤 Cloud Run에 배포한다. 수동 실행도 `main`에서만 허용한다.
+배포 후 로드 밸런서 IP를 지정해 공개 도메인의 `/api/health`를 확인한다.
 
-1. `git fetch` + `git reset --hard origin/main` (배포는 커밋된 상태만 반영)
-2. `.env` 가 없으면 `.env.example` 에서 복사 (기존 `.env` 는 절대 덮어쓰지 않음)
-3. `docker compose up -d --build` (서버에 docker 가 없으면 `podman-compose` 자동 사용)
-4. `HOST_HTTP_PORT` 기준 `/api/health` 헬스체크 → 실패하면 실패 종료
-
-#### 서버 사전 준비 (1회)
-
-- 배포 서버에 이 저장소를 클론해 두고, `git remote` 가 GitHub 과 연결되어 있어야 한다.
-- `.env` 에 실제 시크릿(`JWT_SECRET`, `GITHUB_CLIENT_*` 등)을 채워 둔다.
-- 배포 서버의 sshd 를 Cloudflare Tunnel (`ssh.<도메인>` → `ssh://localhost:22`) 로 노출한다.
-  GitHub Actions 러너는 `cloudflared access ssh` ProxyCommand 로 이 터널을 통해 접속한다.
-- GitHub Actions 러너에서 접속 가능한 SSH 키를 서버의 `authorized_keys` 에 등록한다.
-
-#### 필수 시크릿/변수 설정
-
-GitHub 저장소 → Settings → Secrets and variables → Actions 에서 설정한다.
-
-| 종류 | 이름 | 설명 |
-| --- | --- | --- |
-| Secret | `DEPLOY_HOST` | SSH 터널 호스트명 (예: `ssh.helloworld0822.site`) |
-| Secret | `DEPLOY_USER` | SSH 접속 사용자 |
-| Secret | `DEPLOY_SSH_KEY` | SSH private key (서버 `authorized_keys` 에 등록된 키) |
-| Secret | `DEPLOY_KNOWN_HOSTS` | 서버 호스트 키 known_hosts 줄 (미설정 시 첫 사용 시 자동 승인) |
-| Variable | `DEPLOY_PATH` | 서버에서 저장소가 클론된 절대 경로 |
-
-GitHub OAuth 콜백 URL 등 운영 설정은 코드에 커밋하지 말고 서버 `.env` 에만 둔다.
+프로젝트 기본값은 `portfolio-514800`, 리전 기본값은 서울 `asia-northeast3`이다.
+AlloyDB, 업로드 버킷, Secret Manager, OIDC와 GitHub Variables의 초기 설정은
+[Cloud Run 배포 가이드](docs/cloud-run.md)에 정리되어 있다. SSH 배포용 `DEPLOY_*` 설정은
+더 이상 사용하지 않는다. 인증 시크릿은 Secret Manager에만 저장한다.
 
 ## Forge migration
 

@@ -6,11 +6,16 @@ Guidance for AI agents working in this repository.
 
 Self-hosted portfolio + blog platform. React 19 + TypeScript + Vite + Tailwind 4
 frontend, Rust + Actix-web 4 + bb8/tokio-postgres backend, nginx gateway,
-PostgreSQL 16, deployed with Compose on the production host behind Cloudflare
-Tunnel. Two public hostnames share one stack:
+PostgreSQL 16 locally. Production uses GCP Cloud Run (project `portfolio-514800`),
+with nginx ingress, API and AlloyDB Auth Proxy sidecars, AlloyDB Express
+PostgreSQL 18 in Tokyo and a Cloud Storage uploads mount.
+Compose remains available for local development and retains the stopped legacy
+data volumes. Production cut over to Cloud Run on 2026-11-15. The root and two
+public hostnames share one stack:
 
-- **portfolio.helloworld0822.site** — `GET /`: portfolio home sections
-- **blog.helloworld0822.site** — `GET /blog*`: blog list + posts
+- **helloworld0822.xyz** — redirects to the portfolio host
+- **portfolio.helloworld0822.xyz** — `GET /`: portfolio home sections
+- **blog.helloworld0822.xyz** — `GET /blog*`: blog list + posts
 
 Host detection lives in `frontend/src/lib/site.ts` (`isBlogHost` /
 `isPortfolioHost`); on the portfolio host, `/blog*` routes redirect to the blog
@@ -28,7 +33,11 @@ host.
 | `docker-compose.yml` | nginx (build+serve frontend) + api + postgres |
 | `.env` (not committed) | Secrets + runtime config; `.env.example` is the template |
 | `.github/workflows/ci.yml` | fmt/clippy/test + npm lint/build + compose validation |
-| `.github/workflows/deploy.yml` | SSH deploy to the host via the Cloudflare Tunnel (requires repo secrets) |
+| `deploy/cloud-run/service.yaml` | Cloud Run template (nginx 8080 + API 8081 + AlloyDB Auth Proxy 5432), Cloud Storage uploads |
+| `deploy/cloud-run/backup-job.yaml` | Daily serverless PostgreSQL 18 backup job; image built from `backup.Containerfile` and `backup.sh` |
+| `scripts/deploy-cloud-run.sh` | Build amd64 images, push to Artifact Registry, render/deploy Cloud Run and check health |
+| `docs/cloud-run.md` | GCP provisioning, secrets/OIDC, data migration and domain cutover |
+| `.github/workflows/deploy.yml` | Cloud Run deploy using GitHub OIDC after a successful main push CI |
 
 ## Local development
 
@@ -89,29 +98,62 @@ Do not deploy the Forge override without staging/rollout review.
 
 ## Deployment
 
-The production host is this development machine (x86_64 Ubuntu, hostname
-`helloworld0822`) running **docker compose** from the main checkout
+The default deployment workflow targets Cloud Run in `portfolio-514800`, region
+`asia-northeast3`. Follow `docs/cloud-run.md` for provisioning and cutover.
+Application secrets come from Secret Manager; never bake `.env` or GitHub OIDC
+credential files into images. The script does not source `.env`.
+Public domains use the global external Application Load Balancer at reserved
+address `portfolio-public-ip`. Its `portfolio-backend` overwrites
+`X-Portfolio-Client-IP` with `{client_ip_address}`. Keep Cloud Run ingress set to
+`internal-and-cloud-load-balancing` so public callers cannot forge that header.
+AlloyDB connections use the loopback Auth Proxy with IAM and mTLS; direct public
+database connections require connectors. Preserve the existing JWT/OAuth secrets
+and GitHub token when migrating. Keep max instances at 1 until bans/rate limits are shared across instances.
+Min instances 0 and request-based CPU allow idle scale-down. The proxy uses lazy
+refresh because CPU is throttled between requests. Background metadata refresh
+is best-effort while CPU is allocated; do not raise the minimum to preserve it.
+Production AlloyDB Express is `portfolio-express/portfolio-primary` in
+`asia-northeast1`, with canonical proxy URI project number `1024499736581`.
+Express has no managed backups/PITR. Cloud Run job `portfolio-db-backup` runs
+daily at 03:00 Asia/Seoul via Cloud Scheduler, retaining private dumps for 30 days
+in `portfolio-514800-db-backups`. Validate restores only in disposable databases.
+Migrations use a transaction advisory lock to serialize concurrent startups.
+Only use disposable databases/buckets for validation; never migrate production
+data or switch DNS as part of a code-only change.
+
+The remote legacy SSH Deploy workflow is disabled. Keep it disabled until the
+Cloud Run workflow changes are committed and GitHub OIDC is configured; otherwise
+a main push can reset this checkout and restart the retired Compose stack.
+
+### Retired Compose host
+
+The former production host is this development machine (x86_64 Ubuntu, hostname
+`helloworld0822`). Its nginx, API and PostgreSQL Compose containers were stopped
+on 2026-11-15, retaining the database and uploads volumes. The main checkout is
 `/home/helloworld0822/coding/portfolio-platform`; the sibling
 `portfolio-platform-{permit,steelhead}` directories are git worktrees.
-GitHub Actions (`deploy.yml`) SSHes in through the Cloudflare Tunnel, or you
-can deploy by hand with `git pull --ff-only origin main && docker compose up
--d --build`. Key gotchas:
+The former SSH workflow has been replaced. Manual Compose deployment remains
+available with `GIT_MASTER=1 git pull --ff-only origin main` followed by
+`docker compose up -d --build`. Key gotchas for the existing host:
 
 1. Images are built locally as `portfolio-platform-{nginx,api}:latest` (the
    frontend is built into the nginx image; there's no separate frontend
    image or container).
 2. After rebuilding api, nginx can serve stale upstream DNS → 502.
    Fix: `docker compose up -d --force-recreate nginx`.
-3. Cloudflare tunnels: `~/.cloudflared/portfolio-platform-config.yml` maps
-   the public domains to localhost:80; `/etc/cloudflared/config.yml` exposes
+3. The `.xyz` domains now use DNS-only A records to `34.49.1.79`.
+   `~/.cloudflared/portfolio-platform-config.yml` forwards legacy site routes to
+   that HTTPS load balancer and still serves unrelated `omniroute` on port 20128;
+   do not stop the shared tunnel to retire the portfolio app.
+   `/etc/cloudflared/config.yml` exposes
    sshd as `ssh.helloworld0822.site`. Plain TCP to that hostname does NOT
    reach sshd — the deploy workflow connects via a
    `cloudflared access ssh --hostname %h` ProxyCommand.
-4. Deploy needs repo secrets `DEPLOY_HOST` / `DEPLOY_USER` / `DEPLOY_SSH_KEY`
+4. The former SSH deploy used repo secrets `DEPLOY_HOST` / `DEPLOY_USER` / `DEPLOY_SSH_KEY`
    (+ optional `DEPLOY_KNOWN_HOSTS`) and the variable `DEPLOY_PATH`; the key
    pair's public half is in `~/.ssh/authorized_keys`.
-5. The deploy runs `git reset --hard origin/main` in the main checkout, so
-   never leave uncommitted work there while a deploy may run.
+5. The former deploy ran `git reset --hard origin/main` in the main checkout.
+   Cloud Run deployment builds a checked-out CI commit and does not reset this host.
 6. Uploaded files persist in an `uploads-data` volume mounted at
    `/app/uploads` — container recreation does not lose them.
 7. OAuth creds and secrets live only in the server `.env`; never commit `.env`.
@@ -143,6 +185,9 @@ can deploy by hand with `git pull --ff-only origin main && docker compose up
   `fetch_user_repos()` lists the admin's repos (org-owned included) for the
   project importer; `github_client()` builds the shared reqwest client with the
   GitHub-mandated User-Agent.
+- `backend/src/project_sync.rs`: refreshes project GitHub metadata at API startup
+  and hourly, including account aggregates; failed fetches preserve stored values.
+  Integration tests use mock GitHub responses and a disposable PostgreSQL database.
 - `backend/src/routes/uploads.rs`: `POST /api/admin/uploads` multipart upload
   (png/jpg/jpeg/gif/webp/svg/pdf, 20MB cap) → `/uploads/{uuid}.{ext}`,
   served by actix-files. Requires admin JWT.
