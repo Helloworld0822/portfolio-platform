@@ -72,16 +72,16 @@ function App() {
 }
 
 function RedirectToBlogHost() {
-  const { pathname } = useLocation();
+  const { pathname, search, hash } = useLocation();
 
   useEffect(() => {
-    const target = `${BLOG_URL}${pathname}`;
+    const target = `${BLOG_URL}${pathname}${search}${hash}`;
     if (window.location.href !== target) {
       // Absolute cross-origin URLs must be assigned directly; react-router
       // <Navigate> would treat them as a relative path and mangle the URL.
       window.location.assign(target);
     }
-  }, [pathname]);
+  }, [pathname, search, hash]);
 
   return null;
 }
