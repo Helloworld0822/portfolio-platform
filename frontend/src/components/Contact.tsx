@@ -72,11 +72,23 @@ const Contact = () => {
             새로운 기회, 협업, 흥미로운 문제에 항상 열려 있습니다.
             언제든 편하게 연락해 주세요.
           </p>
-
+          <div className="mt-6 flex flex-col items-start gap-2">
+            {links.map((link) => (
+              <a
+                key={link.label}
+                href={link.href}
+                target={link.href.startsWith("mailto") ? undefined : "_blank"}
+                rel="noopener noreferrer"
+                className="flex w-full items-center gap-3 rounded-lg bg-white px-4 py-3 text-sm font-semibold text-primary hover:underline"
+              >
+                <link.Icon aria-hidden size={16} /> {link.label}<ArrowUpRight size={14} className="ml-auto" />
+              </a>
+            ))}
+          </div>
           </div>
           <form
             onSubmit={handleSubmit}
-            className="stitch-card p-5 md:p-7 space-y-4 text-left md:col-start-2 md:row-span-2 md:row-start-1 md:mt-0"
+            className="stitch-card p-5 md:p-7 space-y-4 text-left md:col-start-2"
           >
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
@@ -137,19 +149,6 @@ const Contact = () => {
             </button>
           </form>
 
-          <div className="flex flex-col items-start gap-2">
-            {links.map((link) => (
-              <a
-                key={link.label}
-                href={link.href}
-                target={link.href.startsWith("mailto") ? undefined : "_blank"}
-                rel="noopener noreferrer"
-                className="flex w-full items-center gap-3 rounded-lg bg-white px-4 py-3 text-sm font-semibold text-primary hover:underline"
-              >
-                <link.Icon aria-hidden size={16} /> {link.label}<ArrowUpRight size={14} className="ml-auto" />
-              </a>
-            ))}
-          </div>
         </div>
       </div>
     </section>
