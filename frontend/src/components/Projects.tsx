@@ -45,7 +45,7 @@ export default function Projects({ archive = false }: { archive?: boolean }) {
   const pages = Math.ceil(cards.length / 6);
   return <section ref={ref} id="projects" className={`${archive ? "stitch-layout py-10" : ""} ${className}`}>
     {archive ? <>
-      <nav className="mb-4 font-code-sm text-code-sm text-text-secondary" aria-label="페이지 경로"><Link to="/">home</Link> / projects</nav>
+      <nav className="mb-4 font-code-sm text-code-sm text-text-secondary" aria-label="페이지 경로"><Link to="/">홈</Link> / 프로젝트</nav>
       <header className="archive-head"><div>
         <h1 className="text-headline-lg text-primary">프로젝트</h1>
         <p className="mt-2 text-body-lg text-text-secondary">GitHub에서 진행한 주요 프로젝트.</p>

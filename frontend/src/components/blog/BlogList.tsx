@@ -3,7 +3,7 @@ import { useState } from "react";
 import { ArrowRight, ArrowUpRight, CalendarDays, MessageSquare, Search } from "lucide-react";
 import { Link } from "react-router-dom";
 import type { Profile } from "../../lib/profile";
-import { BLOG_HOST, isBlogHost, PORTFOLIO_URL } from "../../lib/site";
+import { isBlogHost, PORTFOLIO_URL } from "../../lib/site";
 import { usePublicData } from "../../lib/usePublicData";
 
 interface PostSummary {
@@ -49,7 +49,7 @@ export default function BlogList() {
 
   return <main className="stitch-layout min-h-[75vh] py-space-xl md:py-space-2xl">
     <nav aria-label="현재 위치" className="mb-space-sm flex items-center gap-2 font-code-sm text-code-sm text-text-secondary">
-      <a className="hover:underline" href={isBlogHost() ? PORTFOLIO_URL : "/"}>home</a><span>/</span><span>{BLOG_HOST}</span>
+      <a className="hover:underline" href={isBlogHost() ? PORTFOLIO_URL : "/"}>홈</a><span>/</span><span>블로그</span>
     </nav>
     <header className="flex flex-wrap items-end justify-between gap-space-lg border-b border-border-subtle pb-space-xl">
       <div className="max-w-2xl space-y-space-sm">
