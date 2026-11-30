@@ -1,3 +1,4 @@
+import { ArrowDown, ExternalLink, Mail } from "lucide-react";
 import { SiGithub, SiSolveddotac } from "react-icons/si";
 import type { Profile } from "../lib/profile";
 import { useReveal } from "../lib/useReveal";
@@ -39,18 +40,14 @@ export default function Hero({ profile }: { profile: Profile }) {
                 <span>
                   프로젝트 보기
                 </span>
-                <span className="material-symbols-outlined text-[16px]">
-                  arrow_downward
-                </span>
+                <ArrowDown aria-hidden size={16} />
               </a>
               <a className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-surface-container-lowest/15 hover:bg-surface-container-lowest/25 text-on-primary font-body-sm text-body-sm font-medium transition-colors" href={`https://github.com/${profile.github}`} rel="noreferrer" target="_blank">
                 <SiGithub aria-hidden size={16} />
                 <span>
                   GitHub 바로가기
                 </span>
-                <span className="material-symbols-outlined text-[16px]">
-                  open_in_new
-                </span>
+                <ExternalLink aria-hidden size={16} />
               </a>
               <a className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-surface-container-lowest/15 hover:bg-surface-container-lowest/25 text-on-primary font-body-sm text-body-sm font-medium transition-colors" href="#stats">
                 <span>
@@ -62,9 +59,7 @@ export default function Hero({ profile }: { profile: Profile }) {
                 <span>
                   연락하기
                 </span>
-                <span className="material-symbols-outlined text-[16px]">
-                  mail
-                </span>
+                <Mail aria-hidden size={16} />
               </a>
             </div>
             <div className="flex flex-wrap gap-x-4 gap-y-1 pt-space-md font-code-sm text-code-sm text-primary-fixed-dim">
