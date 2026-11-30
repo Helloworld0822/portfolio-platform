@@ -29,7 +29,7 @@ const Header = () => {
         >
           Helloworld0822 <span className="hidden text-sm font-normal text-text-secondary xl:inline">/ 전재민</span>
         </Link>
-        <nav aria-label="주요 메뉴" className="order-last flex w-full items-center overflow-x-auto whitespace-nowrap rounded-full bg-surface-subtle px-2 py-1 lg:order-none lg:w-auto">
+        <nav aria-label="주요 메뉴" className="nav-scroll order-last flex w-full items-center overflow-x-auto whitespace-nowrap rounded-full bg-surface-subtle px-2 py-1 lg:order-none lg:w-auto">
           <a href={buildSectionHref("story")} className={navLinkClassName}>
             소개
           </a>
