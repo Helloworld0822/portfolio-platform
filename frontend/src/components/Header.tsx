@@ -1,5 +1,6 @@
 import { SiGithub } from "react-icons/si";
 import { Mail, Send } from "lucide-react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../lib/auth";
 import { BLOG_URL, PORTFOLIO_URL, isBlogHost, isPortfolioHost } from "../lib/site";
@@ -9,6 +10,23 @@ const navLinkClassName =
 
 const Header = () => {
   const { user, logout } = useAuth();
+  const [hidden, setHidden] = useState(false);
+
+  useEffect(() => {
+    let last = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      if (y > last) {
+        if (y > 160) setHidden(true);
+        last = y;
+      } else if (last - y > 24) {
+        setHidden(false);
+        last = y;
+      }
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   const buildSectionHref = (id: string) => {
     // On the blog host, section anchors only exist on the portfolio site, so
@@ -17,11 +35,12 @@ const Header = () => {
     return `${base}/#${id}`;
   };
 
+  const blogHome = isBlogHost();
   const blogHref = isPortfolioHost() ? `${BLOG_URL}/blog` : "/blog";
   const homeHref = isBlogHost() ? PORTFOLIO_URL : "/";
 
   return (
-    <header className="sticky top-0 z-50 border-b border-border bg-surface/90 backdrop-blur-md">
+    <header onFocus={() => setHidden(false)} className={`sticky top-0 z-50 font-heading border-b border-border bg-surface/90 backdrop-blur-md transition-transform duration-[240ms] ${hidden ? "max-lg:-translate-y-full" : ""}`}>
       <div className="stitch-layout flex min-h-16 flex-wrap items-center justify-between gap-2 py-2 lg:flex-nowrap">
         <Link
           to={homeHref}
@@ -29,7 +48,8 @@ const Header = () => {
         >
           Helloworld0822 <span className="hidden text-sm font-normal text-text-secondary xl:inline">/ 전재민</span>
         </Link>
-        <nav aria-label="주요 메뉴" className="order-last flex w-full items-center overflow-x-auto whitespace-nowrap rounded-full bg-surface-subtle px-2 py-1 lg:order-none lg:w-auto">
+        <nav aria-label="주요 메뉴" className="nav-scroll order-last flex w-full items-center overflow-x-auto whitespace-nowrap rounded-full bg-surface-subtle px-2 py-1 lg:order-none lg:w-auto">
+          {blogHome ? <a href={PORTFOLIO_URL} className={navLinkClassName}>포트폴리오</a> : <>
           <a href={buildSectionHref("story")} className={navLinkClassName}>
             소개
           </a>
@@ -43,12 +63,13 @@ const Header = () => {
             프로젝트
           </a>
           <a href={buildSectionHref("stats")} className={navLinkClassName}>개발자 활동</a>
+          </>}
           <Link to={blogHref} className={navLinkClassName}>
             블로그
           </Link>
-          <a href={buildSectionHref("contact")} className={navLinkClassName}>
+          {!blogHome && <a href={buildSectionHref("contact")} className={navLinkClassName}>
             연락처
-          </a>
+          </a>}
           {user?.isAdmin && (
             <Link to="/admin" className={navLinkClassName}>
               관리자

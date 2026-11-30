@@ -70,11 +70,11 @@ export default function ProjectDetail() {
   const related = (catalogue ?? []).filter(item => item.id !== project.id && item.tags.some(tag => project.tags.includes(tag))).slice(0, 3);
   return <main>
     <nav aria-label="페이지 경로" className="bg-surface-container-low py-2"><div className="stitch-layout flex flex-wrap items-center gap-2 font-code-sm text-code-sm text-secondary">
-      <Link to="/projects">← projects</Link><span>/</span><span>{project.title}</span><span className="ml-auto rounded bg-surface-card px-2 py-1">{project.status}</span>
+      <Link to="/projects">← 프로젝트</Link><span>/</span><span>{project.title}</span><span className="ml-auto rounded bg-surface-card px-2 py-1">{project.status}</span>
     </div></nav>
     <div className="stitch-layout pb-12">
     <header className="flex flex-wrap items-end justify-between gap-4 py-10"><div className="max-w-3xl">
-      <p className="mb-2 font-code-sm text-code-sm text-secondary"><span className="rounded bg-surface-container-high px-2 py-1 font-semibold">ENGINEERING CASE STUDY</span> {project.period && " · " + project.period}</p>
+      {project.period && <p className="mb-2 font-code-sm text-code-sm text-secondary">{project.period}</p>}
       <h1 className="text-display-mobile font-bold tracking-tight text-text-primary md:text-display"><ProjectIcon project={project} />{project.title}</h1>
       <p className="mt-2 text-body-lg text-text-secondary">{project.description}</p>
       <div className="mt-3 flex flex-wrap gap-2">{project.tags.map(tag => <span className="tech-tag" key={tag}>{tag}</span>)}</div>
@@ -82,7 +82,7 @@ export default function ProjectDetail() {
       {project.url && !project.repo_private && <a className="rounded-lg bg-primary-container px-4 py-2.5 font-semibold text-white" href={project.url} target="_blank" rel="noreferrer"><SiGithub aria-hidden className="mr-1 inline-block" />GitHub 저장소 ↗</a>}
       {project.demo_url && <a className="rounded-lg border border-border-subtle bg-surface-card px-4 py-2.5 text-primary" href={project.demo_url} target="_blank" rel="noreferrer">배포 사이트 ↗</a>}
     </div></header>
-    <ProjectSlides key={project.id} project={project} />
+    <ProjectSlides key={project.id} project={project} imagesOnly />
     <div className="grid items-start gap-6 lg:grid-cols-[7fr_5fr]">
       <section className="space-y-5"><h2 className="text-headline-md">담당 역할 및 프로젝트 기여도</h2>
         {project.role && <p className="w-fit rounded bg-surface-subtle px-3 py-1 text-sm font-medium text-secondary">{project.role}</p>}
@@ -99,7 +99,7 @@ export default function ProjectDetail() {
     </section>)}
     </div>
     {related.length > 0 && <section className="bg-surface-container-low py-10"><div className="stitch-layout">
-      <div className="mb-5 flex items-end justify-between gap-3"><div><p className="archive-label">Next explorations</p><h2 className="text-headline-md">관련 프로젝트</h2></div><Link to="/projects" className="text-sm text-secondary">전체 프로젝트 보기 →</Link></div>
+      <div className="mb-5 flex items-end justify-between gap-3"><div><h2 className="text-headline-md">관련 프로젝트</h2></div><Link to="/projects" className="text-sm text-secondary">전체 프로젝트 보기 →</Link></div>
       <div className="grid gap-4 sm:grid-cols-3">{related.map(item => <Link key={item.id} to={`/projects/${item.id}`} className="stitch-card border border-border-subtle p-5">
         <span className="font-code-sm text-code-sm text-secondary">{item.tags.filter(tag => project.tags.includes(tag)).join(" · ")}</span>
         <h3 className="my-2 text-headline-sm">{item.title} ↗</h3><p className="line-clamp-2 text-body-sm text-text-secondary">{item.description}</p>

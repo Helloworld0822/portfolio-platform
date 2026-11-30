@@ -27,7 +27,7 @@ const Timeline = () => {
   return (
     <section id="timeline" className="min-w-0">
       <div ref={ref} className={className}>
-        <h2 className="section-heading">경력과 활동 {entries && entries.length > 0 && <span className="ml-auto font-code-sm text-code-sm font-normal text-text-muted">{entries.length} Milestones</span>}</h2>
+        <h2 className="section-heading">경력과 활동</h2>
         <p className="section-description">활동 경험과 주요 이정표.</p>
 
         {loading && (

@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { SiGithub } from "react-icons/si";
 import { usePublicData } from "../lib/usePublicData";
@@ -12,8 +13,13 @@ const levels = [
 function Calendar({ days }: { days: Day[] }) {
   const offset = new Date(days[0].date).getUTCDay();
   const columns = Math.ceil((days.length + offset) / 7);
+  const scroller = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const node = scroller.current;
+    if (node) node.scrollLeft = node.scrollWidth;
+  }, [days]);
   return (
-    <div className="overflow-x-auto" role="region" aria-label="월별 GitHub 기여 달력" tabIndex={0}>
+    <div ref={scroller} className="overflow-x-auto max-sm:[mask-image:linear-gradient(to_right,transparent,#000_2.5rem)]" role="region" aria-label="월별 GitHub 기여 달력" tabIndex={0}>
       <svg role="img" aria-label="최근 1년의 일별 기여 횟수. 진한 색일수록 기여가 많습니다."
         viewBox={`0 0 ${columns * 12} 105`} className="block w-full min-w-[480px]">
         {days.map(({ date, count, level }, index) => {
@@ -56,7 +62,7 @@ export default function GithubActivity({ github }: { github: string }) {
         <div className="flex items-center gap-3">
           <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary-container text-white"><SiGithub aria-hidden size={21} /></span>
           <div>
-            <h3 className="text-headline-sm font-bold text-text-primary">GitHub Contributions</h3>
+            <h3 className="text-headline-sm font-bold text-text-primary">GitHub 기여 기록</h3>
             <a className="inline-flex items-center gap-1 font-code-sm text-code-sm text-secondary hover:underline" href={`https://github.com/${handle}`}>
               @{github}<ArrowUpRight aria-hidden size={13} />
             </a>

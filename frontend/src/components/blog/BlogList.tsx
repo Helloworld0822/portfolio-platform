@@ -3,7 +3,7 @@ import { useState } from "react";
 import { ArrowRight, ArrowUpRight, CalendarDays, MessageSquare, Search } from "lucide-react";
 import { Link } from "react-router-dom";
 import type { Profile } from "../../lib/profile";
-import { BLOG_HOST, isBlogHost, PORTFOLIO_URL } from "../../lib/site";
+import { isBlogHost, PORTFOLIO_URL } from "../../lib/site";
 import { usePublicData } from "../../lib/usePublicData";
 
 interface PostSummary {
@@ -49,11 +49,11 @@ export default function BlogList() {
 
   return <main className="stitch-layout min-h-[75vh] py-space-xl md:py-space-2xl">
     <nav aria-label="현재 위치" className="mb-space-sm flex items-center gap-2 font-code-sm text-code-sm text-text-secondary">
-      <a className="hover:underline" href={isBlogHost() ? PORTFOLIO_URL : "/"}>home</a><span>/</span><span>{BLOG_HOST}</span>
+      <a className="hover:underline" href={isBlogHost() ? PORTFOLIO_URL : "/"}>홈</a><span>/</span><span>블로그</span>
     </nav>
     <header className="flex flex-wrap items-end justify-between gap-space-lg border-b border-border-subtle pb-space-xl">
       <div className="max-w-2xl space-y-space-sm">
-        <h1 className="font-display text-display-mobile tracking-tight text-text-primary md:text-display">블로그 <span className="font-headline-lg text-headline-lg font-normal text-text-muted">/ Blog</span></h1>
+        <h1 className="font-display text-display-mobile tracking-tight text-text-primary md:text-display">블로그</h1>
         <p className="font-body-lg text-body-lg text-text-secondary">개발 기록과 생각을 남기는 공간입니다.</p>
       </div>
       {posts && <p className="flex items-center gap-2 rounded-lg border border-border-subtle bg-surface-card px-3 py-1.5 font-code-sm text-code-sm text-secondary shadow-sm"><span className="size-2 rounded-full bg-primary" />총 {posts.length}편의 포스트</p>}

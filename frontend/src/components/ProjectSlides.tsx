@@ -2,9 +2,9 @@ import { useState } from "react";
 import { ArrowLeft, ArrowRight, ExternalLink } from "lucide-react";
 import type { Project } from "../lib/project";
 
-export default function ProjectSlides({ project, compact = false }: { project: Project; compact?: boolean }) {
+export default function ProjectSlides({ project, compact = false, imagesOnly = false }: { project: Project; compact?: boolean; imagesOnly?: boolean }) {
   const images = project.attachments?.filter(item => item.kind === "image") ?? [];
-  const slides = [...images.map(item => ({ title: item.name, image: item.url })), ...project.details.map(title => ({ title, image: "" }))];
+  const slides = [...images.map(item => ({ title: item.name, image: item.url })), ...(imagesOnly ? [] : project.details.map(title => ({ title, image: "" })))];
   const [index, setIndex] = useState(0);
   const slide = slides[index];
   if (!slide) return null;
@@ -16,7 +16,7 @@ export default function ProjectSlides({ project, compact = false }: { project: P
         <span className="truncate">{project.title} <span className="text-white/60">:: 프로젝트 자료</span></span>
         <span className="ml-auto whitespace-nowrap text-white/65">{slide.image ? "첨부 이미지" : "구현 내역"}</span>
       </div>
-      <div className="flex aspect-[16/9] min-h-52 items-center justify-center border-y border-white/5 bg-[radial-gradient(#294039_1px,transparent_1px)] bg-size-[16px_16px] p-5 md:p-8" aria-live="polite">
+      <div className="flex min-h-52 items-center sm:aspect-[16/9] justify-center border-y border-white/5 bg-[radial-gradient(#294039_1px,transparent_1px)] bg-size-[16px_16px] p-5 md:p-8" aria-live="polite">
         {slide.image ? <a href={slide.image} target="_blank" rel="noreferrer" className="relative flex h-full w-full justify-center">
           <img src={slide.image} alt={slide.title} className="max-h-full max-w-full object-contain" />
           <span className="absolute right-1 top-1 flex gap-1 rounded bg-black/75 p-2 text-xs"><ExternalLink size={14} />원본 보기</span>
