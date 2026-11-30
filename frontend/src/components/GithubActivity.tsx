@@ -56,7 +56,7 @@ export default function GithubActivity({ github }: { github: string }) {
         <div className="flex items-center gap-3">
           <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary-container text-white"><SiGithub aria-hidden size={21} /></span>
           <div>
-            <h3 className="text-headline-sm font-bold text-text-primary">GitHub Contributions</h3>
+            <h3 className="text-headline-sm font-bold text-text-primary">GitHub 기여 기록</h3>
             <a className="inline-flex items-center gap-1 font-code-sm text-code-sm text-secondary hover:underline" href={`https://github.com/${handle}`}>
               @{github}<ArrowUpRight aria-hidden size={13} />
             </a>

@@ -77,7 +77,7 @@ export default function BlogPost() {
 
       <aside className="flex min-w-0 flex-col gap-space-lg lg:sticky lg:top-24 lg:col-span-4">
         {headings.length > 0 && <nav aria-label="글 목차" className="flex flex-col gap-space-sm rounded-xl border border-border-subtle bg-surface-card p-space-lg shadow-sm">
-          <h2 className="mb-2 flex items-center gap-2 font-label-caps text-label-caps tracking-wide text-primary"><List size={18} />목차 (TABLE OF CONTENTS)</h2>
+          <h2 className="mb-2 flex items-center gap-2 font-label-caps text-label-caps tracking-wide text-primary"><List size={18} />목차</h2>
           {headings.map(heading => <a key={heading.id} href={"#" + heading.id} className={'border-l-2 border-border-subtle py-1 pr-1 text-body-sm text-text-secondary hover:border-secondary hover:text-primary ' + (heading.nested ? 'pl-6' : 'pl-3')}>{heading.label}</a>)}
         </nav>}
         {author && <BlogAuthor author={author} />}
