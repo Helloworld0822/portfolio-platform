@@ -235,7 +235,7 @@ body {
 .archive-search { @apply w-full rounded-lg border border-border-subtle bg-white px-4 py-3 text-body-sm shadow-sm sm:max-w-xs; }
 .tech-tag { @apply rounded bg-surface-subtle px-2 py-1 font-code-sm text-code-sm text-secondary; }
 .project-cover {
-  @apply flex h-full min-h-40 items-end overflow-hidden bg-primary-container p-6 font-code-md text-primary-fixed;
+  @apply flex h-full items-end overflow-hidden bg-primary-container p-6 font-code-md text-primary-fixed;
   background-image: linear-gradient(120deg, transparent, #39665fa3), linear-gradient(#ffffff0c 1px, transparent 1px), linear-gradient(90deg, #ffffff0c 1px, transparent 1px);
   background-size: auto, 20px 20px, 20px 20px;
 }
