@@ -249,6 +249,7 @@ body {
 [id] { scroll-margin-top: 5rem; }
 @media (max-width: 63.99rem) {
   [id], section[id] { scroll-margin-top: 7.5rem; }
+  html { scroll-snap-type: none; }
   .nav-scroll {
     padding-right: 2.5rem;
     scrollbar-width: none;
