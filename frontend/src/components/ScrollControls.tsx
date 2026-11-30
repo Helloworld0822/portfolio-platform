@@ -46,7 +46,7 @@ const ScrollControls = () => {
   };
 
   return (
-    <div className="fixed right-4 top-1/2 z-40 flex -translate-y-1/2 flex-col gap-2 md:right-6">
+    <div className="fixed right-6 top-1/2 z-40 hidden -translate-y-1/2 flex-col gap-2 md:flex">
       <button
         type="button"
         onClick={() => go(current - 1)}
