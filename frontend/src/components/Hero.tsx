@@ -1,5 +1,5 @@
-import { ArrowDown, ExternalLink, Mail } from "lucide-react";
-import { SiGithub, SiSolveddotac } from "react-icons/si";
+import { ArrowDown, Mail } from "lucide-react";
+import { SiGithub } from "react-icons/si";
 import type { Profile } from "../lib/profile";
 import { useReveal } from "../lib/useReveal";
 
@@ -18,7 +18,7 @@ export default function Hero({ profile }: { profile: Profile }) {
               <h1 className="font-display text-display text-on-primary tracking-tight font-bold">
                 {profile.name}
               </h1>
-              <span className="font-body-lg text-body-lg text-primary-fixed-dim italic">
+              <span className="font-body-lg text-body-lg text-primary-fixed-dim">
                 {profile.englishName}
               </span>
             </div>
@@ -35,20 +35,7 @@ export default function Hero({ profile }: { profile: Profile }) {
                 </span>
                 <ArrowDown aria-hidden size={16} />
               </a>
-              <a className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-surface-container-lowest/15 hover:bg-surface-container-lowest/25 text-on-primary font-body-sm text-body-sm font-medium transition-colors" href={`https://github.com/${profile.github}`} rel="noreferrer" target="_blank">
-                <SiGithub aria-hidden size={16} />
-                <span>
-                  GitHub 바로가기
-                </span>
-                <ExternalLink aria-hidden size={16} />
-              </a>
-              <a className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-surface-container-lowest/15 hover:bg-surface-container-lowest/25 text-on-primary font-body-sm text-body-sm font-medium transition-colors" href="#stats">
-                <span>
-                  Solved.ac 지표
-                </span>
-                <SiSolveddotac aria-hidden size={16} />
-              </a>
-              <a className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-primary-fixed-dim hover:text-on-primary font-body-sm text-body-sm transition-colors" href="#contact">
+              <a className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-surface-container-lowest/15 hover:bg-surface-container-lowest/25 text-on-primary font-body-sm text-body-sm font-medium transition-colors" href="#contact">
                 <span>
                   연락하기
                 </span>
@@ -70,8 +57,8 @@ export default function Hero({ profile }: { profile: Profile }) {
                     <span className="font-code-sm text-code-sm font-semibold text-text-primary">
                       {profile.github}
                     </span>
-                    <span className="font-body-sm text-[11px] text-text-secondary">
-                      GitHub Profile
+                    <span className="font-body-sm text-body-sm text-text-secondary">
+                      GitHub 프로필
                     </span>
                   </div>
                 </div>
