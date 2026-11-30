@@ -46,6 +46,8 @@ export default function BlogPost() {
     {status > 0 && <Link to="/blog" className="mt-4 inline-block text-primary hover:underline">블로그 목록으로 돌아가기</Link>}
   </main>;
 
+  const tocLinks = headings.map(heading => <a key={heading.id} href={"#" + heading.id} className={'border-l-2 border-border-subtle py-1 pr-1 text-body-sm text-text-secondary hover:border-secondary hover:text-primary ' + (heading.nested ? 'pl-6' : 'pl-3')}>{heading.label}</a>);
+
   return <main className="stitch-layout py-space-xl">
     <div className="reading-progress" aria-hidden="true" />
     <header className="mb-space-2xl flex flex-col gap-space-md">
@@ -64,6 +66,10 @@ export default function BlogPost() {
 
     <div className="grid items-start gap-space-xl lg:grid-cols-12">
       <article className="min-w-0 lg:col-span-8">
+        {headings.length > 0 && <details className="mb-space-lg rounded-xl border border-border-subtle bg-surface-card p-space-md shadow-sm lg:hidden">
+          <summary className="flex cursor-pointer items-center gap-2 font-label-caps text-label-caps tracking-wide text-primary"><List size={18} />목차</summary>
+          <nav aria-label="글 목차" className="mt-space-sm flex flex-col gap-space-sm">{tocLinks}</nav>
+        </details>}
         <div ref={body} className="break-words font-body-lg text-body-lg leading-relaxed text-text-primary
           [&_a]:text-secondary [&_a]:underline [&_blockquote]:my-6 [&_blockquote]:border-l-4 [&_blockquote]:border-border-accent [&_blockquote]:bg-surface-subtle [&_blockquote]:p-4
           [&_code]:rounded [&_code]:bg-surface-subtle [&_code]:px-1 [&_code]:font-code-md [&_code]:text-code-md
@@ -76,9 +82,9 @@ export default function BlogPost() {
       </article>
 
       <aside className="flex min-w-0 flex-col gap-space-lg lg:sticky lg:top-24 lg:col-span-4">
-        {headings.length > 0 && <nav aria-label="글 목차" className="flex flex-col gap-space-sm rounded-xl border border-border-subtle bg-surface-card p-space-lg shadow-sm">
+        {headings.length > 0 && <nav aria-label="글 목차" className="hidden flex-col gap-space-sm rounded-xl lg:flex border border-border-subtle bg-surface-card p-space-lg shadow-sm">
           <h2 className="mb-2 flex items-center gap-2 font-label-caps text-label-caps tracking-wide text-primary"><List size={18} />목차</h2>
-          {headings.map(heading => <a key={heading.id} href={"#" + heading.id} className={'border-l-2 border-border-subtle py-1 pr-1 text-body-sm text-text-secondary hover:border-secondary hover:text-primary ' + (heading.nested ? 'pl-6' : 'pl-3')}>{heading.label}</a>)}
+          {tocLinks}
         </nav>}
         {author && <BlogAuthor author={author} />}
         <a href="#comments" className="flex items-center justify-between rounded-xl border border-border-subtle bg-surface-card p-space-md font-body-sm text-body-sm text-secondary">토론 참여하기 <ArrowDown size={16} /></a>
