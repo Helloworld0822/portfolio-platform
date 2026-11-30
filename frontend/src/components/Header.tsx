@@ -35,6 +35,7 @@ const Header = () => {
     return `${base}/#${id}`;
   };
 
+  const blogHome = isBlogHost();
   const blogHref = isPortfolioHost() ? `${BLOG_URL}/blog` : "/blog";
   const homeHref = isBlogHost() ? PORTFOLIO_URL : "/";
 
@@ -48,6 +49,7 @@ const Header = () => {
           Helloworld0822 <span className="hidden text-sm font-normal text-text-secondary xl:inline">/ 전재민</span>
         </Link>
         <nav aria-label="주요 메뉴" className="nav-scroll order-last flex w-full items-center overflow-x-auto whitespace-nowrap rounded-full bg-surface-subtle px-2 py-1 lg:order-none lg:w-auto">
+          {blogHome ? <a href={PORTFOLIO_URL} className={navLinkClassName}>포트폴리오</a> : <>
           <a href={buildSectionHref("story")} className={navLinkClassName}>
             소개
           </a>
@@ -61,12 +63,13 @@ const Header = () => {
             프로젝트
           </a>
           <a href={buildSectionHref("stats")} className={navLinkClassName}>개발자 활동</a>
+          </>}
           <Link to={blogHref} className={navLinkClassName}>
             블로그
           </Link>
-          <a href={buildSectionHref("contact")} className={navLinkClassName}>
+          {!blogHome && <a href={buildSectionHref("contact")} className={navLinkClassName}>
             연락처
-          </a>
+          </a>}
           {user?.isAdmin && (
             <Link to="/admin" className={navLinkClassName}>
               관리자
