@@ -1,7 +1,9 @@
 @import "tailwindcss";
+@import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
 
 @theme {
-  --font-sans: "Inter", "Pretendard", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  --font-heading: "SUIT", "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
 
   --color-surface-tint: #47645f;
   --color-background: #f9f9f6;
@@ -85,10 +87,10 @@
   --text-body-sm--font-weight: 400;
   --text-display-mobile: 32px;
   --text-display-mobile--line-height: 40px;
-  --text-display-mobile--font-weight: 700;
+  --text-display-mobile--font-weight: 800;
   --text-headline-lg: 30px;
   --text-headline-lg--line-height: 38px;
-  --text-headline-lg--font-weight: 700;
+  --text-headline-lg--font-weight: 800;
   --text-code-sm: 11px;
   --text-code-sm--line-height: 16px;
   --text-code-sm--font-weight: 500;
@@ -97,27 +99,27 @@
   --text-body-md--font-weight: 400;
   --text-headline-md: 22px;
   --text-headline-md--line-height: 30px;
-  --text-headline-md--font-weight: 600;
+  --text-headline-md--font-weight: 700;
   --text-headline-sm: 18px;
   --text-headline-sm--line-height: 26px;
-  --text-headline-sm--font-weight: 600;
+  --text-headline-sm--font-weight: 700;
   --text-display: 48px;
   --text-display--line-height: 56px;
-  --text-display--font-weight: 700;
+  --text-display--font-weight: 800;
   --text-label-caps: 12px;
   --text-label-caps--line-height: 16px;
   --text-label-caps--font-weight: 600;
-  --font-body-lg: "Inter", "Pretendard", sans-serif;
-  --font-code-md: "JetBrains Mono", monospace;
-  --font-body-sm: "Inter", "Pretendard", sans-serif;
-  --font-display-mobile: "Inter", "Pretendard", sans-serif;
-  --font-headline-lg: "Inter", "Pretendard", sans-serif;
-  --font-code-sm: "JetBrains Mono", monospace;
-  --font-body-md: "Inter", "Pretendard", sans-serif;
-  --font-headline-md: "Inter", "Pretendard", sans-serif;
-  --font-headline-sm: "Inter", "Pretendard", sans-serif;
-  --font-display: "Inter", "Pretendard", sans-serif;
-  --font-label-caps: "JetBrains Mono", monospace;
+  --font-body-lg: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  --font-code-md: "JetBrains Mono", "Pretendard Variable", Pretendard, monospace;
+  --font-body-sm: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  --font-display-mobile: "SUIT", "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  --font-headline-lg: "SUIT", "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  --font-code-sm: "JetBrains Mono", "Pretendard Variable", Pretendard, monospace;
+  --font-body-md: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  --font-headline-md: "SUIT", "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  --font-headline-sm: "SUIT", "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  --font-display: "SUIT", "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  --font-label-caps: "JetBrains Mono", "Pretendard Variable", Pretendard, monospace;
   --color-primary-hover: #304c47;
   --color-primary-pressed: #05231f;
   --color-navy: #1c3834;
@@ -187,19 +189,26 @@ body {
 }
 
 @font-face {
-  font-family: "Pretendard";
-  src: url("https://cdn.jsdelivr.net/gh/projectnoonnu/pretendard@1.0/Pretendard-Regular.woff2")
-    format("woff2");
-  font-weight: 400;
+  font-family: "SUIT";
+  src: url("../node_modules/@sun-typeface/suit/fonts/static/woff2/SUIT-SemiBold.woff2") format("woff2");
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: "SUIT";
+  src: url("../node_modules/@sun-typeface/suit/fonts/static/woff2/SUIT-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "SUIT";
+  src: url("../node_modules/@sun-typeface/suit/fonts/static/woff2/SUIT-ExtraBold.woff2") format("woff2");
+  font-weight: 800;
   font-display: swap;
 }
 
-@font-face {
-  font-family: "Pretendard";
-  src: url("https://cdn.jsdelivr.net/gh/projectnoonnu/pretendard@1.0/Pretendard-SemiBold.woff2")
-    format("woff2");
-  font-weight: 600;
-  font-display: swap;
+@layer base {
+  h1, h2, h3, h4 { font-family: var(--font-heading); }
 }
 
 .stitch-layout {
@@ -209,7 +218,7 @@ body {
   @apply flex flex-col gap-16 pb-20 md:gap-24;
 }
 .section-heading {
-  @apply flex items-center gap-3 text-headline-lg font-bold tracking-tight text-text-primary;
+  @apply flex items-center gap-3 text-headline-lg font-extrabold tracking-tight text-text-primary;
 }
 .section-heading::before {
   content: "";

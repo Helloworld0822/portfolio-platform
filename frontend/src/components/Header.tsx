@@ -21,7 +21,7 @@ const Header = () => {
   const homeHref = isBlogHost() ? PORTFOLIO_URL : "/";
 
   return (
-    <header className="sticky top-0 z-50 border-b border-border bg-surface/90 backdrop-blur-md">
+    <header className="sticky top-0 z-50 font-heading border-b border-border bg-surface/90 backdrop-blur-md">
       <div className="stitch-layout flex min-h-16 flex-wrap items-center justify-between gap-2 py-2 lg:flex-nowrap">
         <Link
           to={homeHref}
