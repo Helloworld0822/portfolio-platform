@@ -69,7 +69,7 @@ export default function Activity({ github }: { github: string }) {
   const { ref, className } = useReveal<HTMLElement>();
   return (
     <section ref={ref} id="stats" className={`w-full ${className}`}>
-      <h2 className="section-heading before:bg-tier-platinum!">개발자 활동 및 지표</h2>
+      <h2 className="section-heading">개발자 활동 및 지표</h2>
       <div className="reveal-list mt-4 grid gap-gutter lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-gutter-lg">
         <GithubActivity github={github} />
         <SolvedActivity />
