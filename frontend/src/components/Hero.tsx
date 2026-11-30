@@ -14,13 +14,6 @@ export default function Hero({ profile }: { profile: Profile }) {
         </div>
         <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-space-lg items-center">
           <div className="lg:col-span-7 flex flex-col space-y-space-md">
-            <div className="inline-flex items-center gap-2 w-fit px-3 py-1 rounded-full bg-surface-container-lowest/10 backdrop-blur-md">
-              <span className="w-2 h-2 rounded-full bg-tier-platinum">
-              </span>
-              <span className="font-code-sm text-code-sm tracking-wider uppercase text-primary-fixed">
-                {profile.affiliation}
-              </span>
-            </div>
             <div className="flex flex-wrap items-baseline gap-x-space-md gap-y-1">
               <h1 className="font-display text-display text-on-primary tracking-tight font-bold">
                 {profile.name}
@@ -61,9 +54,6 @@ export default function Hero({ profile }: { profile: Profile }) {
                 </span>
                 <Mail aria-hidden size={16} />
               </a>
-            </div>
-            <div className="flex flex-wrap gap-x-4 gap-y-1 pt-space-md font-code-sm text-code-sm text-primary-fixed-dim">
-              {profile.skills.find(group => group.category === "Backend")?.items.map(skill => <a key={skill.name} href="#skills" className="inline-flex items-center gap-1.5"><span className="size-1.5 rounded-full bg-secondary-fixed" />{skill.name}</a>)}
             </div>
           </div>
           <div className="lg:col-span-5 relative flex justify-center items-center">
