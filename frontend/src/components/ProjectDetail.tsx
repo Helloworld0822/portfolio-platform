@@ -82,7 +82,7 @@ export default function ProjectDetail() {
       {project.url && !project.repo_private && <a className="rounded-lg bg-primary-container px-4 py-2.5 font-semibold text-white" href={project.url} target="_blank" rel="noreferrer"><SiGithub aria-hidden className="mr-1 inline-block" />GitHub 저장소 ↗</a>}
       {project.demo_url && <a className="rounded-lg border border-border-subtle bg-surface-card px-4 py-2.5 text-primary" href={project.demo_url} target="_blank" rel="noreferrer">배포 사이트 ↗</a>}
     </div></header>
-    <ProjectSlides key={project.id} project={project} />
+    <ProjectSlides key={project.id} project={project} imagesOnly />
     <div className="grid items-start gap-6 lg:grid-cols-[7fr_5fr]">
       <section className="space-y-5"><h2 className="text-headline-md">담당 역할 및 프로젝트 기여도</h2>
         {project.role && <p className="w-fit rounded bg-surface-subtle px-3 py-1 text-sm font-medium text-secondary">{project.role}</p>}

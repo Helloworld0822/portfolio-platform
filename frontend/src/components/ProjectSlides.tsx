@@ -2,9 +2,9 @@ import { useState } from "react";
 import { ArrowLeft, ArrowRight, ExternalLink } from "lucide-react";
 import type { Project } from "../lib/project";
 
-export default function ProjectSlides({ project, compact = false }: { project: Project; compact?: boolean }) {
+export default function ProjectSlides({ project, compact = false, imagesOnly = false }: { project: Project; compact?: boolean; imagesOnly?: boolean }) {
   const images = project.attachments?.filter(item => item.kind === "image") ?? [];
-  const slides = [...images.map(item => ({ title: item.name, image: item.url })), ...project.details.map(title => ({ title, image: "" }))];
+  const slides = [...images.map(item => ({ title: item.name, image: item.url })), ...(imagesOnly ? [] : project.details.map(title => ({ title, image: "" })))];
   const [index, setIndex] = useState(0);
   const slide = slides[index];
   if (!slide) return null;
