@@ -380,6 +380,11 @@ class PortfolioTests(unittest.TestCase):
         self.assertFalse(account['repo_private'])
         private = self.project(url='https://github.com/test/hidden.git')
         self.assertTrue(private['repo_private'])
+        listed = next(item for item in self.call('GET', '/api/projects')[0] if item['id'] == private['id'])
+        self.assertIsNone(listed['url'])
+        self.assertIsNone(self.call('GET', '/api/projects/' + private['id'])[0]['url'])
+        admin = next(item for item in self.call('GET', '/api/admin/projects', auth=token())[0] if item['id'] == private['id'])
+        self.assertEqual(admin['url'], 'https://github.com/test/hidden.git')
 
     def test_github_error_metadata_and_outbound_path_validation(self):
         for repo in ['missing', 'malformed']:
