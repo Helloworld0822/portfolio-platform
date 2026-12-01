@@ -28,30 +28,25 @@ const LanguageBar = ({ languages }: LanguageBarProps) => {
   if (total === 0) return null;
 
   const entries = Object.entries(languages)
-    .sort(([, a], [, b]) => b - a);
+    .sort(([, a], [, b]) => b - a)
+    .map(([lang, bytes]) => ({ lang, share: (bytes / total) * 100, color: LANGUAGE_COLORS[lang] ?? "#86888c" }));
 
   return (
     <div>
       <div className="flex h-2 w-full overflow-hidden rounded-full bg-surface-2">
-        {entries.map(([lang, bytes]) => (
+        {entries.map(({ lang, share, color }) => (
           <div
             key={lang}
-            style={{
-              width: `${(bytes / total) * 100}%`,
-              backgroundColor: LANGUAGE_COLORS[lang] ?? "#86888c",
-            }}
-            title={`${lang} ${Math.round((bytes / total) * 100)}%`}
+            style={{ width: `${share}%`, backgroundColor: color }}
+            title={`${lang} ${Math.round(share)}%`}
           />
         ))}
       </div>
       <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1">
-        {entries.map(([lang, bytes]) => (
+        {entries.map(({ lang, share, color }) => (
           <span key={lang} className="flex items-center gap-1.5 text-xs text-ink-muted">
-            <span
-              className="size-2 rounded-full"
-              style={{ backgroundColor: LANGUAGE_COLORS[lang] ?? "#86888c" }}
-            />
-            {lang} {Math.round((bytes / total) * 100)}%
+            <span className="size-2 rounded-full" style={{ backgroundColor: color }} />
+            {lang} {Math.round(share)}%
           </span>
         ))}
       </div>

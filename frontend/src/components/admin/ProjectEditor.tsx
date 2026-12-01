@@ -1,11 +1,8 @@
 import { useState } from "react";
+import type { ProjectAttachment } from "../../lib/project";
 import MediaEditor from "./MediaEditor";
 
-export interface ProjectAttachment {
-  name: string;
-  url: string;
-  kind: string;
-}
+export type { ProjectAttachment };
 
 export interface ProjectDraft {
   title: string;

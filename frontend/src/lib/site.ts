@@ -1,5 +1,5 @@
-export const PORTFOLIO_HOST = "portfolio.helloworld0822.xyz";
-export const BLOG_HOST = "blog.helloworld0822.xyz";
+const PORTFOLIO_HOST = "portfolio.helloworld0822.xyz";
+const BLOG_HOST = "blog.helloworld0822.xyz";
 
 export const PORTFOLIO_URL = `https://${PORTFOLIO_HOST}`;
 export const BLOG_URL = `https://${BLOG_HOST}`;

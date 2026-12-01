@@ -34,7 +34,7 @@ import {
 
 type SkillIconComponent = IconType | LucideIcon;
 
-export const categoryIcons: Record<string, LucideIcon> = {
+const categoryIcons: Record<string, LucideIcon> = {
   Frontend: Layout,
   Backend: Server,
   Database: Database,
