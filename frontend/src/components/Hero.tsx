@@ -8,10 +8,8 @@ export default function Hero({ profile }: { profile: Profile }) {
   return (
     <section ref={ref} className={`relative w-full pt-space-md ${className}`} id="hero">
       <div className="relative overflow-hidden rounded-xl bg-primary-container text-on-primary shadow-xl p-space-lg md:p-space-xl lg:p-space-2xl" id="story">
-        <div className="absolute -right-20 -top-24 w-96 h-96 rounded-full bg-secondary/20 blur-3xl pointer-events-none">
-        </div>
-        <div className="absolute -left-20 -bottom-20 w-80 h-80 rounded-full bg-tier-platinum/10 blur-2xl pointer-events-none">
-        </div>
+        <div className="absolute -right-20 -top-24 w-96 h-96 rounded-full bg-secondary/20 blur-3xl pointer-events-none" />
+        <div className="absolute -left-20 -bottom-20 w-80 h-80 rounded-full bg-tier-platinum/10 blur-2xl pointer-events-none" />
         <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-space-lg items-center">
           <div className="lg:col-span-7 flex flex-col space-y-space-md">
             <div className="flex flex-wrap items-baseline gap-x-space-md gap-y-1">
@@ -30,15 +28,11 @@ export default function Hero({ profile }: { profile: Profile }) {
             </p>
             <div className="pt-space-sm flex flex-wrap items-center gap-space-sm">
               <a className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-surface-container-lowest text-primary font-body-sm text-body-sm font-semibold shadow-sm hover:bg-surface-container-low transition-colors" href="#projects">
-                <span>
-                  프로젝트 보기
-                </span>
+                프로젝트 보기
                 <ArrowDown aria-hidden size={16} />
               </a>
               <a className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-surface-container-lowest/15 hover:bg-surface-container-lowest/25 text-on-primary font-body-sm text-body-sm font-medium transition-colors" href="#contact">
-                <span>
-                  연락하기
-                </span>
+                연락하기
                 <Mail aria-hidden size={16} />
               </a>
             </div>
@@ -46,8 +40,7 @@ export default function Hero({ profile }: { profile: Profile }) {
           <div className="lg:col-span-5 relative flex justify-center items-center">
             <div className="relative w-full max-w-[360px] aspect-[4/3] sm:aspect-square rounded-xl overflow-hidden shadow-2xl bg-primary">
               <img alt="프로필 사진" className="w-full h-full object-cover object-center filter saturate-90 brightness-95" src={profile.photo || "/images/jaemin.jpg"}/>
-              <div className="absolute inset-0 bg-gradient-to-t from-primary-container via-transparent to-transparent opacity-80">
-              </div>
+              <div className="absolute inset-0 bg-gradient-to-t from-primary-container via-transparent to-transparent opacity-80" />
               <a className="absolute bottom-4 left-4 right-4 p-3 rounded-lg bg-surface/90 backdrop-blur-md text-on-surface shadow-md flex items-center justify-between" href={`https://github.com/${profile.github}`}>
                 <div className="flex items-center gap-2.5">
                   <div className="w-8 h-8 rounded-full bg-secondary-fixed flex items-center justify-center text-primary font-bold text-xs">

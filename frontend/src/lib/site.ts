@@ -15,18 +15,15 @@ export function isPortfolioHost(): boolean {
   );
 }
 
-export function canonicalSiteUrl(): string | null {
-  const hostname = window.location.hostname;
-  const targetHost =
-    hostname === "blog.helloworld0822.site"
-      ? BLOG_HOST
-      : hostname === "portfolio.helloworld0822.site" ||
-          hostname === "helloworld0822.site"
-        ? PORTFOLIO_HOST
-        : hostname === "helloworld0822.xyz"
-          ? PORTFOLIO_HOST
-          : null;
+const CANONICAL_HOSTS = new Map([
+  ["blog.helloworld0822.site", BLOG_HOST],
+  ["portfolio.helloworld0822.site", PORTFOLIO_HOST],
+  ["helloworld0822.site", PORTFOLIO_HOST],
+  ["helloworld0822.xyz", PORTFOLIO_HOST],
+]);
 
+export function canonicalSiteUrl(): string | null {
+  const targetHost = CANONICAL_HOSTS.get(window.location.hostname);
   if (!targetHost) return null;
 
   return `https://${targetHost}${window.location.pathname}${window.location.search}${window.location.hash}`;
