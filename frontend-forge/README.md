@@ -25,15 +25,14 @@ Requires the pinned compiler at backend-forge/build/toolchain/bin/forge, or set
 FORGE_BIN to another compiler with the JavaScript backend. FORGE_BROWSER_SOURCE
 can point to a local browser module checkout. Output: dist/.
 
-Opt in to both migrated server and frontend with:
+Opt in to the Forge frontend with:
 
 ```sh
-docker compose -f docker-compose.yml -f docker-compose.forge.yml -f docker-compose.frontend-forge.yml build
+docker compose -f docker-compose.yml -f docker-compose.frontend-forge.yml build
 ```
 
 Review configuration and use an isolated project/port for testing before a
-production rollout. The default compose file continues to use the original
-Rust/React deployment. The browser application supports /, /blog, /blog/:id and
+production rollout. The default compose file continues to use the React frontend. The browser application supports /, /blog, /blog/:id and
 /admin/:resource on one origin. Existing separate portfolio/blog host redirects
 are not duplicated by this new nginx config.
 

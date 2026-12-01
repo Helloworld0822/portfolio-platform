@@ -5,7 +5,7 @@ Guidance for AI agents working in this repository.
 ## Project overview
 
 Self-hosted portfolio + blog platform. React 19 + TypeScript + Vite + Tailwind 4
-frontend, Rust + Actix-web 4 + bb8/tokio-postgres backend, nginx gateway,
+frontend, Forge API server (`backend-forge/`), nginx gateway,
 PostgreSQL on Neon, deployed to Cloud Run behind a Cloudflare Worker. Compose serves local development. Three public hostnames share one stack:
 
 - **helloworld0822.xyz** — root portfolio entry point
@@ -21,28 +21,28 @@ host.
 
 | Path | What |
 | --- | --- |
-| `backend-forge/` | Forge migration server; pinned compiler and independent PostgreSQL/web Git modules; see `backend-forge/README.md` |
-| `docker-compose.forge.yml` | Opt-in Forge API override; default deployment remains Rust |
-| `backend/` | Rust API (`portfolio-blog-api`), migrations in `backend/migrations/` |
+| `backend-forge/` | Forge API server; pinned compiler and independent PostgreSQL/web Git modules; see `backend-forge/README.md` |
+| `migrations/` | PostgreSQL migrations, applied by the Forge API at startup (`backend-forge/src/server.fg`) |
 | `frontend/` | React app (Vite dev server, `npm run dev`; built by `nginx/Containerfile` in prod, no standalone Containerfile) |
-| `nginx/` | Builds the frontend and serves it directly; `nginx.conf` proxies `/api/` and `/uploads/` → api, everything else is the static SPA |
+| `nginx/` | Builds the frontend and serves it directly; `forge.conf` (Compose) and `cloud-run.conf` (production) proxy `/api/` and `/uploads/` → api, everything else is the static SPA |
 | `docker-compose.yml` | nginx (build+serve frontend) + api + postgres |
 | `.env` (not committed) | Secrets + runtime config; `.env.example` is the template |
-| `.github/workflows/ci.yml` | fmt/clippy/test + npm lint/build + compose validation |
+| `.github/workflows/ci.yml` | npm lint/build + compose validation/build + deploy-script tests |
+| `.github/workflows/forge.yml` | Forge toolchain check, build and integration suite |
 | `.github/workflows/deploy.yml` | keyless deployment of digest-pinned images to Cloud Run via Workload Identity Federation |
 
 ## Local development
 
-Backend (Postgres-only via Compose):
+Backend (Postgres-only via Compose; run from the repository root):
 
 ```bash
+GIT_MASTER=1 git submodule update --init --recursive
 docker compose up -d postgres
-cd backend
-export DATABASE_URL=postgres://blog:blog@localhost:5432/portfolio_blog
-export JWT_SECRET=dev-secret GITHUB_CLIENT_ID=x GITHUB_CLIENT_SECRET=x \
-       ADMIN_GITHUB_USERNAME=Helloworld0822 \
-       FRONTEND_URL=http://localhost:5173/ BACKEND_BASE_URL=http://localhost:8080
-cargo run   # http://localhost:8080
+sh backend-forge/scripts/build.sh
+DATABASE_URL=postgres://blog:blog@localhost:5432/portfolio_blog JWT_SECRET=dev-secret \
+  GITHUB_CLIENT_ID=x GITHUB_CLIENT_SECRET=x ADMIN_GITHUB_USERNAME=Helloworld0822 \
+  FRONTEND_URL=http://localhost:5173/ BACKEND_BASE_URL=http://localhost:8080 \
+  backend-forge/build/portfolio-api   # http://localhost:8080
 ```
 
 Frontend:
@@ -55,20 +55,10 @@ npm run dev   # http://localhost:5173
 
 Vite proxies `/api` and `/uploads` to localhost:8080. Set `PORTFOLIO_API_ORIGIN` in `frontend/.env.local` for a different local API port. The homepage loads introduction and skills from `GET /api/profile` (migration 0015). The 소개 admin tab saves changes with `PUT /api/admin/profile`. Public project detail uses `GET /api/projects/{id}` and only returns published records.
 
-Migrations auto-apply on backend startup (`backend/migrations/`).
+Migrations auto-apply on API startup (`migrations/`). Adding one also requires a
+`postgres.migrate` line in `backend-forge/src/server.fg`.
 
 ## Testing
-
-Backend:
-
-```bash
-cd backend
-cargo test --lib                 # no DB needed
-# integration tests each create a throwaway test_<uuid> DB; needs Postgres up
-export DATABASE_URL=postgres://blog:blog@localhost:5432/portfolio_blog
-cargo test
-cargo clippy --all-targets -- -D warnings
-```
 
 Frontend:
 
@@ -78,7 +68,7 @@ npm run lint
 npm run build
 ```
 
-Forge migration:
+Backend (Forge):
 
 ```sh
 GIT_MASTER=1 git submodule update --init --recursive
@@ -118,39 +108,28 @@ A successful main push through CI triggers `.github/workflows/deploy.yml`. It ch
   Commit style: PLAIN, English messages, multiple logical commits.
 - Repo has no `AGENTS.md` example to copy; keep this file current when layout
   or workflows change.
-- Backend: `AppError` (thiserror) is the error enum; add `From` impls (io →
-  `anyhow::Error` → `Internal`) rather than widening `AppError` itself.
-- Cargo deps live in `backend/Cargo.toml`; new crates need a CI-clean
-  `cargo build` + `cargo fmt` + `cargo clippy`.
+- The Rust API was removed; do not reintroduce `backend/`. Roll production
+  back by routing traffic to an earlier Cloud Run revision.
 - Frontend styles are Tailwind 4 (`@theme` tokens in `src/index.css`); no
   tailwind.config file.
 
 ## Repo metadata enrichment, uploads & admin extras (recent features)
 
-- `backend/src/github_repo.rs`: `fetch_repo_meta()` best-effort calls the GitHub
-  API (languages + `private`) for a project's `url`. Uses
-  `GITHUB_TOKEN` when set; never fails the request — falls back to defaults.
-  `fetch_user_repos()` lists the admin's repos (org-owned included) for the
-  project importer; `github_client()` builds the shared reqwest client with the
-  GitHub-mandated User-Agent.
-- `backend/src/project_sync.rs`: refreshes project GitHub metadata at API startup
-  and hourly, including account aggregates; failed fetches preserve stored values.
-  Integration tests use mock GitHub responses and a disposable PostgreSQL database.
-- `backend/src/routes/uploads.rs`: `POST /api/admin/uploads` multipart upload
-  (png/jpg/jpeg/gif/webp/svg/pdf/ppt/pptx, 20MB cap) → `/uploads/{uuid}.{ext}`,
-  served by actix-files. Requires admin JWT.
-- `backend/src/bans.rs`: abuse controls. IP bans and blocked GitHub logins live
-  in Postgres (`banned_ips`, `blocked_users` via `migrations/0010_bans.sql`) with
-  an in-memory snapshot for the per-request check. `BanGuard` middleware rejects
-  every request from a banned IP with 403; requests carrying a valid admin JWT
+- `backend-forge/src/github.fg`: best-effort GitHub API calls (languages +
+  `private`) for a project's `url` and the admin's repo list for the project
+  importer. Uses `GITHUB_TOKEN` when set; failures fall back to stored values.
+- `backend-forge/src/uploads.fg`: `POST /api/admin/uploads` multipart upload
+  (png/jpg/jpeg/gif/webp/svg/pdf/ppt/pptx, 20MB cap) → `/uploads/{uuid}.{ext}`.
+  Requires admin JWT; served with `sandbox` CSP and `nosniff`.
+- `backend-forge/src/bans.fg` / `abuse.fg`: abuse controls. IP bans and blocked GitHub logins live
+  in Postgres (`banned_ips`, `blocked_users` via `migrations/0010_bans.sql`) and
+  are checked against the database per request. Requests from a banned IP get 403; requests carrying a valid admin JWT
   deliberately bypass it so the owner can always reach `/api/admin/bans` and lift
   a ban. Repeated rate-limit violations (10 in 10 minutes) auto-ban an IP for an
-  hour. `backend/src/client_ip.rs` holds the shared trusted-proxy client-IP
-  resolution and the `is_bannable` guard that keeps private/loopback ranges
-  unbannable. Admin UI: the 차단 tab (`frontend/src/components/admin/BansManager.tsx`).
-  Handlers that rate-limit (create_contact_message, create_comment) need
-  `web::Data<BanStore>` in app data, so test `build_app` helpers must register it.
-- `backend/src/routes/timeline.rs`: timeline ("경력") CRUD +
+  hour. Client IPs come from `X-Real-IP` only when the socket peer matches
+  `FORGE_TRUSTED_PROXIES`; private/loopback ranges are never bannable.
+  Admin UI: the 차단 tab (`frontend/src/components/admin/BansManager.tsx`).
+- `backend-forge/src/timeline.fg`: timeline ("경력") CRUD +
   `POST /api/admin/timeline/reorder` (full `ids` list in desired order).
   Seeded by `migrations/0008_timeline.sql`.
   Optional `icon_url` from `migrations/0014_timeline_icons.sql` accepts uploaded

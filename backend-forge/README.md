@@ -100,7 +100,7 @@ DATABASE_URL='postgres://user:password@localhost/test_db' JWT_SECRET=dev-secret 
   backend-forge/build/portfolio-api
 ```
 
-Run the binary from the repository root so it can read `backend/migrations/`,
+Run the binary from the repository root so it can read `migrations/`,
 `backend-forge/openapi.json` and `backend-forge/docs.html`. The container sets this
 layout automatically. DATABASE_URL and JWT_SECRET are mandatory. Existing OAuth,
 CORS, host/port and upload environment variable names are preserved.
@@ -124,19 +124,18 @@ to cover the aggregate without reading comment IDs.
 
 ## Migration and rollback
 
-Use the Compose override after reviewing and testing the change:
+The default Compose file builds this server as the `api` service:
 
 ```sh
-docker compose -f docker-compose.yml -f docker-compose.forge.yml build api
+docker compose build api
 ```
 
-Switching the live stack requires an explicit deployment; this branch does not
-change the default Rust Compose build or deployment workflow. See
-[the migration report](../docs/forge-migration.md) for the rollout and rollback
-commands, behavior differences and validation results.
+See [the migration report](../docs/forge-migration.md) for behavior
+differences and validation results, and
+[the Cloud Run rollout](../docs/forge-cloud-run.md) for production promotion.
 
 The existing PostgreSQL tables, numbered migrations, upload volume and frontend
-API shapes are preserved. No Rust runtime is linked into the Forge server. The
+API shapes are preserved. The
 PostgreSQL protocol, HTTP parser and cryptography use maintained native libraries
 through FFI; this is not a pure Forge implementation of those low-level protocols.
 
@@ -163,7 +162,7 @@ comment post/date index lost during the numeric post-ID migration.
 
 `FORGE_TRUSTED_PROXIES` defaults to empty: `X-Real-IP` is ignored unless the
 direct socket peer matches the explicit comma-separated IP/CIDR allowlist. The
-Forge Compose override uses a dedicated network and trusts only nginx's fixed
+Compose file uses a dedicated network and trusts only nginx's fixed
 IP. Set `FORGE_PROXY_SUBNET` and `FORGE_PROXY_IP` together if its default
 `172.28.243.0/29` overlaps another network. The disposable test suite allows its
 own isolated subnet so it can exercise forwarded IPv4 and IPv6 identities.

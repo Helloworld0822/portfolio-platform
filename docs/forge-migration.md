@@ -72,22 +72,13 @@ GIT_MASTER=1 git submodule update --init --recursive
 sh backend-forge/scripts/test-integration.sh
 ```
 
-운영 DB/업로드의 백업과 staging 검증 후 승인된 배포에서 실행할 명령이다.
-API와 nginx를 함께 빌드하고 재생성해 Forge 전용 프록시 설정과 신뢰 주소를
-적용한다:
+기본 `docker-compose.yml`이 Forge API와 Forge 전용 nginx 설정을 사용한다.
+Rust API는 저장소에서 제거되었으며, 운영 롤백은 이전 Cloud Run 리비전으로
+트래픽을 되돌리는 방식으로 한다.
 
 ```sh
-docker compose -f docker-compose.yml -f docker-compose.forge.yml up -d --build --force-recreate api nginx
+docker compose up -d --build --force-recreate api nginx
 ```
-
-Rust로 되돌리는 명령:
-
-```sh
-docker compose -f docker-compose.yml up -d --build --force-recreate api nginx
-```
-
-이 작업에서는 운영 Compose, 운영 DB 및 실제 `.env`를 변경하지 않았다.
-기존 main 자동 배포는 유지되며, Forge 사용은 override를 선택하는 별도 전환이다.
 
 ## Forge 브라우저 프런트엔드
 

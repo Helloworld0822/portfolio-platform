@@ -10,13 +10,15 @@ portfolio-platform/
 ├─ .env.example           # api / postgres 환경변수 템플릿
 ├─ nginx/                 # frontend 빌드 + 정적 서빙 + /api,/uploads 리버스 프록시
 ├─ frontend/              # React 19 + TypeScript + Vite + Tailwind 4 (nginx가 빌드)
-└─ backend/               # Rust + Actix-web 4 + bb8-postgres + PostgreSQL 16
+├─ backend-forge/         # Forge API 서버 (PostgreSQL/web 모듈은 submodule)
+└─ migrations/            # PostgreSQL 마이그레이션 (API 기동 시 자동 적용)
 ```
 
 ## 빠른 시작
 
 ```bash
 cd portfolio-platform
+GIT_MASTER=1 git submodule update --init --recursive
 cp .env.example .env      # JWT_SECRET, GITHUB_CLIENT_* 를 실제 값으로 채운다
 docker compose up -d --build
 ```
@@ -154,34 +156,24 @@ npm install
 npm run dev        # http://localhost:5173
 ```
 
-백엔드 (Postgres 만 컨테이너로):
+백엔드 (Forge, Postgres 만 컨테이너로):
 
 ```bash
 docker compose up -d postgres
-cd backend
-export DATABASE_URL=postgres://blog:blog@localhost:5432/portfolio_blog
-export JWT_SECRET=dev-secret \
-       GITHUB_CLIENT_ID=... GITHUB_CLIENT_SECRET=... \
-       ADMIN_GITHUB_USERNAME=Helloworld0822 \
-       FRONTEND_URL=http://localhost:5173/ \
-       BACKEND_BASE_URL=http://localhost:8080
-cargo run          # http://localhost:8080
+sh backend-forge/scripts/build.sh
+DATABASE_URL=postgres://blog:blog@localhost:5432/portfolio_blog JWT_SECRET=dev-secret \
+  GITHUB_CLIENT_ID=... GITHUB_CLIENT_SECRET=... ADMIN_GITHUB_USERNAME=Helloworld0822 \
+  FRONTEND_URL=http://localhost:5173/ BACKEND_BASE_URL=http://localhost:8080 \
+  backend-forge/build/portfolio-api   # http://localhost:8080
 ```
 
-마이그레이션은 기동 시 자동 적용된다 (`backend/migrations/`).
+저장소 루트에서 실행해야 한다. 마이그레이션은 기동 시 자동 적용된다 (`migrations/`).
 
 ### 테스트
 
 ```bash
-cd backend
-cargo test --lib                                            # DB 불필요
-export DATABASE_URL=postgres://blog:blog@localhost:5432/portfolio_blog
-cargo test                                                  # 통합 테스트 포함
+sh backend-forge/scripts/test-integration.sh   # 일회용 컨테이너·DB, .env 미사용
 ```
-
-통합 테스트는 각 테스트마다 임시 DB(`test_<uuid>`)를 만들고 마이그레이션을 적용한 뒤
-풀을 반환하는 `tests/common::setup()` 을 쓴다. 따라서 `DATABASE_URL` 이 가리키는 서버에
-DB 생성 권한이 필요하다.
 
 ```bash
 cd frontend
@@ -195,11 +187,10 @@ npm run build
 
 ### CI (.github/workflows/ci.yml)
 
-`main` 브랜치 푸시와 모든 PR에서 3개 잡이 병렬 실행된다.
+`main` 브랜치 푸시와 모든 PR에서 2개 잡이 병렬 실행된다. Forge API 빌드·통합 테스트는 `.github/workflows/forge.yml`에서 실행된다.
 
 | 잡 | 내용 |
 | --- | --- |
-| `backend` | `cargo fmt --check` / `cargo clippy -- -D warnings` / `cargo test` (Postgres 16 서비스 컨테이너 포함, 통합 테스트까지) |
 | `frontend` | `npm ci` → `npm run lint` → `npm run build` |
 | `docker-images` | `.env.example` 복사 → `docker compose config --quiet` 검증 → 전체 이미지 빌드 |
 
@@ -209,7 +200,7 @@ npm run build
 
 `main` 푸시의 CI가 통과하면 GitHub Actions가 같은 커밋을 가져와 서울 Cloud Run `portfolio-platform`에 배포한다. Actions의 Deploy 화면에서 최신 `main`을 수동 재배포할 수도 있다.
 
-- React 앱이나 nginx 설정을 바꾸면 `nginx`, Rust 코드나 마이그레이션을 바꾸면 `api` 이미지를 다시 빌드한다. 두 이미지의 소스 지문을 Artifact Registry에서 조회하며, 동일한 입력으로 생성된 이미지는 재사용한다.
+- React 앱이나 nginx 설정을 바꾸면 `nginx`, Forge 코드나 마이그레이션을 바꾸면 `forge-api` 이미지를 다시 빌드한다. 두 이미지의 소스 지문을 Artifact Registry에서 조회하며, 동일한 입력으로 생성된 이미지는 재사용한다.
 - 두 이미지의 SHA-256 다이제스트를 한 Cloud Run 리비전에 함께 적용한다. 시작 프로브가 통과하면 트래픽을 옮기고, 공개 도메인의 `/api/health`와 `/api/projects` 검사 실패 시 이전 리비전으로 돌린다.
 - Cloud Run의 환경 변수와 Secret Manager 참조, Neon 연결, `/app/uploads` Cloud Storage 마운트, 도메인과 인그레스 설정은 리비전 간 유지한다.
 - GitHub OIDC와 Workload Identity Federation을 사용한다. `portfolio-actions/github` 공급자는 이 저장소의 `main` 배포 워크플로만 `portfolio-deploy` 서비스 계정으로 인증한다.
@@ -228,7 +219,7 @@ The Forge backend is available in [`backend-forge/`](backend-forge/README.md),
 with separate PostgreSQL and HTTP/JSON modules pinned as Git submodules.
 See [the migration report](docs/forge-migration.md) for tests, compatibility and
 Compose rollout/rollback. Run `sh backend-forge/scripts/test-integration.sh` after
-initializing submodules. The default Compose/deployment path remains Rust.
+initializing submodules. Compose and Cloud Run both use the Forge API.
 
 Forge 브라우저 프런트엔드: `frontend-forge/README.md`.
-Rust/Forge API 측정 결과: `docs/forge-performance.md`.
+과거 Rust/Forge API 측정 결과: `docs/forge-performance.md`.
