@@ -10,7 +10,7 @@ on:
       api_runtime:
         description: API runtime (keep the currently serving implementation by default)
         type: choice
-        options: [keep, stage-forge, forge, rust]
+        options: [keep, stage-forge, forge]
         default: keep
       forge_staging_commit:
         description: Exact main SHA verified in isolated Forge staging

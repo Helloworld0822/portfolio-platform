@@ -64,8 +64,6 @@ if [[ "$runtime" == forge ]]; then
     sleep 15
   done
   api_options=(--memory="$forge_api_memory" --update-env-vars=HOST=0.0.0.0,PORT=8081,FORGE_TRUSTED_PROXIES=127.0.0.1/32)
-elif jq -e 'any(.spec.template.spec.containers[] | select(.name=="api") | .env[]; .name=="FORGE_TRUSTED_PROXIES")' <<<"$state" >/dev/null; then
-  api_options=(--memory=1Gi --remove-env-vars=FORGE_TRUSTED_PROXIES)
 fi
 
 gcloud auth configure-docker "$region-docker.pkg.dev" --quiet
@@ -96,7 +94,7 @@ if [[ "$runtime" == forge ]]; then
   api=$(resolve_image forge-api backend-forge/Containerfile . backend-forge/Containerfile \
     backend-forge/toolchain backend-forge/vendor backend-forge/src backend-forge/native \
     backend-forge/scripts/build.sh backend-forge/openapi.json backend-forge/docs.html \
-    backend/migrations scripts/update-forge-toolchain.py .dockerignore .gitmodules)
+    migrations scripts/update-forge-toolchain.py .dockerignore .gitmodules)
   if [[ "$selection" == stage-forge ]]; then
     web=$(resolve_image nginx nginx/Containerfile . frontend nginx/Containerfile nginx/cloud-run.conf .dockerignore)
     if [[ -n "${GITHUB_OUTPUT:-}" ]]; then
@@ -113,8 +111,6 @@ if [[ "$runtime" == forge ]]; then
     echo 'New Forge API digest requires a manual promotion using exact isolated staging evidence.'
     exit 0
   fi
-else
-  api=$(resolve_image api backend/Containerfile backend backend/Cargo.toml backend/Cargo.lock backend/Containerfile backend/src backend/migrations backend/.dockerignore)
 fi
 web=$(resolve_image nginx nginx/Containerfile . frontend nginx/Containerfile nginx/cloud-run.conf .dockerignore)
 backup=$(resolve_image backup ops/backup/Containerfile ops/backup ops/backup)

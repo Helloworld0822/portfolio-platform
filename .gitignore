@@ -11,7 +11,6 @@ frontend/dist/
 npm-debug.log*
 
 # Rust
-backend/target/
 Cargo.lock.bak
 
 # OMC / Claude

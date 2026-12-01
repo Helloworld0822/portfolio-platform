@@ -22,12 +22,12 @@ with open(os.environ['COMMANDS'], 'a') as stream:
 
 registry = 'asia-northeast3-docker.pkg.dev/portfolio-514800/portfolio-platform'
 sha = '0' * 40
-rust = registry + '/api@sha256:' + '1' * 64
+previous = registry + '/forge-api@sha256:' + '1' * 64
 forge = registry + '/forge-api@sha256:' + '2' * 64
 nginx = registry + '/nginx@sha256:' + '3' * 64
 backup = registry + '/backup@sha256:' + '4' * 64
-old = forge if os.environ['SERVING'] == 'forge' else rust
-new = {'forge': forge, 'rust': rust}.get(os.environ['CHOICE'], old)
+old = forge if os.environ['SERVING'] == 'forge' else previous
+new = forge if os.environ['CHOICE'] == 'forge' else old
 
 api_env = [{'name': 'DATABASE_URL', 'valueFrom': {'secretKeyRef': {'name': 'portfolio-neon-database-url'}}}]
 forge_env = [{'name': 'HOST', 'value': '0.0.0.0'}, {'name': 'PORT', 'value': '8081'},
@@ -36,7 +36,7 @@ forge_env = [{'name': 'HOST', 'value': '0.0.0.0'}, {'name': 'PORT', 'value': '80
 def containers(image, proxy=True):
     api = {'name': 'api', 'image': image, 'env': api_env[:],
            'volumeMounts': [{'mountPath': '/app/uploads'}]}
-    if image == forge and proxy:
+    if proxy:
         api['env'] += forge_env
         api['resources'] = {'limits': {'memory': '512Mi'}}
     return [api, {'name': 'nginx', 'image': nginx}]
@@ -76,7 +76,7 @@ elif tool == 'gcloud':
         if kind == 'forge-api' and os.environ.get('WRONG_DIGEST') == '1':
             print('sha256:' + '5' * 64)
             sys.exit(0)
-        print({'api': rust, 'forge-api': forge, 'nginx': nginx, 'backup': backup}[kind].split('@')[1])
+        print({'forge-api': forge, 'nginx': nginx, 'backup': backup}[kind].split('@')[1])
     elif args[:3] == ['run', 'jobs', 'describe']:
         print(json.dumps({'spec': {'template': {'spec': {'template': {'spec': {'containers': [
              {'name': 'backup', 'env': api_env, 'image': backup}]}}}}}}))
@@ -84,7 +84,7 @@ elif tool == 'gcloud':
 
 
 class DeployRuntimeTests(unittest.TestCase):
-    def run_fixture(self, *, serving='rust', choice='keep', verified=False, **extra):
+    def run_fixture(self, *, serving='previous', choice='keep', verified=False, **extra):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp)
             log = path / 'commands.jsonl'
@@ -101,13 +101,6 @@ class DeployRuntimeTests(unittest.TestCase):
             result = subprocess.run(['bash', DEPLOY], cwd=ROOT, env=env, capture_output=True, text=True)
             commands = [json.loads(line) for line in log.read_text().splitlines()]
             return result, commands
-
-    def test_automatic_rust_preserves_serving_runtime_and_traffic(self):
-        result, calls = self.run_fixture()
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn('API: rust', result.stdout)
-        self.assertFalse(any('forge-api:src-' in item for call in calls for item in call))
-        self.assertFalse(any('update-traffic' in call or call[0] == 'gh' for call in calls))
 
     def test_automatic_keeps_forge_and_requires_current_forge_ci(self):
         result, calls = self.run_fixture(serving='forge')
@@ -153,14 +146,10 @@ class DeployRuntimeTests(unittest.TestCase):
         traffic = [call[-1] for call in calls if '--to-revisions' in call]
         self.assertEqual(traffic, ['candidate=100', 'old=100'])
 
-    def test_explicit_rust_rollback_removes_forge_only_proxy_option(self):
+    def test_removed_rust_runtime_is_rejected(self):
         result, calls = self.run_fixture(serving='forge', choice='rust')
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn('Serving candidate (runtime=rust', result.stdout)
-        update = next(call for call in calls if call[:4] == ['gcloud', 'run', 'services', 'update'])
-        self.assertIn('--remove-env-vars=FORGE_TRUSTED_PROXIES', update)
-        self.assertIn('--memory=1Gi', update)
-        self.assertFalse(any(call[0] == 'gh' for call in calls))
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse(any('update-traffic' in call or 'update' in call for call in calls))
 
     def test_wrong_candidate_proxy_is_never_promoted(self):
         result, calls = self.run_fixture(choice='forge', verified=True, BAD_PROXY='1')
@@ -187,12 +176,13 @@ class DeployRuntimeTests(unittest.TestCase):
         self.assertFalse(any('update-traffic' in call or 'update' in call for call in calls))
 
     def test_unknown_image_is_not_replaced(self):
-        result = subprocess.run(
-            ['bash', '-c', 'source "$1"; select_api_runtime forge "$2" "$3"',
-             '_', RUNTIME_HELPER, 'unrecognized:latest', 'known'],
-            capture_output=True,
-        )
-        self.assertNotEqual(result.returncode, 0)
+        for image in ('unrecognized:latest', 'known/api@sha256:' + '1' * 64):
+            result = subprocess.run(
+                ['bash', '-c', 'source "$1"; select_api_runtime forge "$2" "$3"',
+                 '_', RUNTIME_HELPER, image, 'known'],
+                capture_output=True,
+            )
+            self.assertNotEqual(result.returncode, 0, image)
 
 
 if __name__ == '__main__':

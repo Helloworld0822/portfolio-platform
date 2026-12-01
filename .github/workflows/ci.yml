@@ -10,51 +10,6 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  backend:
-    name: Backend (Rust)
-    runs-on: ubuntu-latest
-    env:
-      CARGO_TERM_COLOR: always
-      DATABASE_URL: postgres://blog:blog@localhost:5432/portfolio_blog
-    services:
-      postgres:
-        image: postgres:16-alpine
-        env:
-          POSTGRES_USER: blog
-          POSTGRES_PASSWORD: blog
-          POSTGRES_DB: portfolio_blog
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U blog"
-          --health-interval 5s
-          --health-timeout 3s
-          --health-retries 5
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          components: rustfmt, clippy
-
-      - name: Cache cargo
-        uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: backend
-
-      - name: Format check
-        working-directory: backend
-        run: cargo fmt --check
-
-      - name: Lint (clippy)
-        working-directory: backend
-        run: cargo clippy --all-targets -- -D warnings
-
-      - name: Test (unit + integration)
-        working-directory: backend
-        run: cargo test
-
   frontend:
     name: Frontend (React/Vite)
     runs-on: ubuntu-latest
@@ -89,6 +44,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: recursive
 
       - name: Verify Cloud Run API runtime selection and rollback (offline)
         run: python3 scripts/test-cloud-run-api-runtime.py

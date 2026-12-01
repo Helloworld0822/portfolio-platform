@@ -3,14 +3,13 @@ forge_api_memory=512Mi
 select_api_runtime() {
   local choice=$1 serving_image=$2 registry=$3 serving_runtime
   case "$serving_image" in
-    "$registry/api@sha256:"*) serving_runtime=rust ;;
     "$registry/forge-api@sha256:"*) serving_runtime=forge ;;
     *) echo "Refusing to replace an unrecognized serving API image." >&2; return 1 ;;
   esac
   [[ "${serving_image##*@}" =~ ^sha256:[0-9a-f]{64}$ ]] || return 1
   case "$choice" in
     keep) printf '%s\n' "$serving_runtime" ;;
-    rust|forge) printf '%s\n' "$choice" ;;
+    forge) printf '%s\n' "$choice" ;;
     *) echo "Invalid API runtime selection." >&2; return 1 ;;
   esac
 }

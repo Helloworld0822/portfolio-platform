@@ -15,7 +15,7 @@ RUN apk add --no-cache libpq json-c libmicrohttpd libcurl openssl ca-certificate
 WORKDIR /app
 COPY --from=builder /src/backend-forge/build/portfolio-api /app/portfolio-api
 COPY --from=builder /src/backend-forge/toolchain/lock.json /app/forge-toolchain.json
-COPY backend/migrations /app/backend/migrations
+COPY migrations /app/migrations
 COPY backend-forge/openapi.json backend-forge/docs.html /app/backend-forge/
 RUN mkdir -p /app/uploads
 ENV HOST=0.0.0.0 PORT=8080 UPLOAD_DIR=/app/uploads

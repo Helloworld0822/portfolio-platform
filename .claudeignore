@@ -9,8 +9,6 @@ npm-debug.log*
 frontend/package-lock.json
 
 # Rust
-backend/target/
-backend/Cargo.lock
 
 # OMC / Claude
 .omc/
