@@ -21,6 +21,11 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
+// Set right before this tab starts the GitHub login so that only the redirect
+// answering that login may install a token. Without it, a link carrying
+// someone else's #token= would silently sign the visitor into that account.
+const PENDING_LOGIN_KEY = "auth_login_pending";
+
 function decodeUser(token: string): AuthUser | null {
   try {
     const payload = token.split(".")[1];
@@ -51,8 +56,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return;
     }
 
-    setToken(token);
-    setUser(decodeUser(token));
+    const expected = sessionStorage.getItem(PENDING_LOGIN_KEY) !== null;
+    sessionStorage.removeItem(PENDING_LOGIN_KEY);
+    if (expected) {
+      setToken(token);
+      setUser(decodeUser(token));
+    }
 
     params.delete("token");
     params.delete("error");
@@ -66,6 +75,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const login = (returnTo: string) => {
+    sessionStorage.setItem(PENDING_LOGIN_KEY, "1");
     window.location.href = `/api/auth/github/login?state=${encodeURIComponent(returnTo)}`;
   };
 
