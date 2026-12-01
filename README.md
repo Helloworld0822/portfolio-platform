@@ -3,13 +3,9 @@
 포트폴리오 사이트의 프론트엔드와 백엔드. 운영 배포는 GCP Cloud Run을 사용하고,
 로컬 개발은 Compose로 실행한다.
 
-Cloud Run 프로젝트는 `portfolio-514800`이며, 리소스 준비·기존 데이터 이전·배포 방법은
-[Cloud Run 배포 가이드](docs/cloud-run.md)를 따른다.
-
 ```
 portfolio-platform/
 ├─ docker-compose.yml     # nginx + api + postgres
-├─ deploy/cloud-run/      # nginx + api Cloud Run 서비스 템플릿
 ├─ scripts/deploy-cloud-run.sh # 이미지 빌드·푸시·배포·헬스체크
 ├─ .env.example           # api / postgres 환경변수 템플릿
 ├─ nginx/                 # frontend 빌드 + 정적 서빙 + /api,/uploads 리버스 프록시
@@ -60,7 +56,7 @@ docker compose up -d --build
 GitHub OAuth App 의 Authorization callback URL 은
 `{BACKEND_BASE_URL}/api/auth/github/callback` 로 등록해야 한다.
 
-### Compose 배포 후 GitHub OAuth 활성화 (1회)
+### Compose에서 GitHub OAuth 활성화
 
 사이트가 이미 public 도메인에 떠 있다면 (예: `https://blog.helloworld0822.xyz`):
 
@@ -77,8 +73,6 @@ GitHub OAuth App 의 Authorization callback URL 은
 
 `ADMIN_GITHUB_USERNAME` 과 일치하는 GitHub 계정만 `/admin` 대시보드에 접근할 수 있고,
 다른 모든 GitHub 계정은 댓글 작성용 일반 사용자로 로그인된다.
-
-Cloud Run의 OAuth 설정은 [Secret Manager 등록 절차](docs/cloud-run.md)를 사용한다.
 
 ## API
 
@@ -104,7 +98,8 @@ Cloud Run의 OAuth 설정은 [Secret Manager 등록 절차](docs/cloud-run.md)�
 | GET/POST | `/api/admin/timeline` | 경력 목록 / 생성 |
 | PUT/DELETE | `/api/admin/timeline/{id}` | 경력 수정 / 삭제 |
 | POST | `/api/admin/timeline/reorder` | 경력 순서 재배치 (전체 id 목록) |
-| POST | `/api/admin/uploads` | 이미지/PDF 업로드 (multipart `file`, 20MB 제한) |
+| POST | `/api/admin/uploads` | 이미지/PDF/PowerPoint 업로드 (multipart `file`, 20MB 제한) |
+| POST | `/api/admin/images/generate` | 프롬프트로 PNG 생성 (입력 `{"prompt":"…"}`, 성공 시 201 및 업로드 URL) |
 | GET | `/uploads/{file}` | 업로드된 파일 (nginx가 api로 프록시) |
 | GET | `/api/admin/contact` | 받은 문의 목록 |
 | GET | `/api/admin/bans` | 차단된 IP / 사용자 목록 |
@@ -212,18 +207,20 @@ npm run build
 
 ### CD (.github/workflows/deploy.yml)
 
-현재 원격의 기존 SSH Deploy 워크플로는 중지되어 있다. 아래 Cloud Run 설정을 커밋하고
-GitHub OIDC와 Variables를 준비한 뒤 다시 활성화한다. 현재 운영 서비스는 수동 배포되었다.
+`main` 푸시의 CI가 통과하면 GitHub Actions가 같은 커밋을 가져와 서울 Cloud Run `portfolio-platform`에 배포한다. Actions의 Deploy 화면에서 최신 `main`을 수동 재배포할 수도 있다.
 
-`main` 브랜치에서 CI가 성공한 뒤, 또는 수동 디스패치(GitHub → Actions → Deploy → Run workflow)로 실행된다.
-Workload Identity Federation으로 GCP에 인증하고 CI가 통과한 커밋의 nginx/API 이미지를
-Artifact Registry에 푸시한 뒤 Cloud Run에 배포한다. 수동 실행도 `main`에서만 허용한다.
-배포 후 로드 밸런서 IP를 지정해 공개 도메인의 `/api/health`를 확인한다.
+- React 앱이나 nginx 설정을 바꾸면 `nginx`, Rust 코드나 마이그레이션을 바꾸면 `api` 이미지를 다시 빌드한다. 두 이미지의 소스 지문을 Artifact Registry에서 조회하며, 동일한 입력으로 생성된 이미지는 재사용한다.
+- 두 이미지의 SHA-256 다이제스트를 한 Cloud Run 리비전에 함께 적용한다. 시작 프로브가 통과하면 트래픽을 옮기고, 공개 도메인의 `/api/health`와 `/api/projects` 검사 실패 시 이전 리비전으로 돌린다.
+- Cloud Run의 환경 변수와 Secret Manager 참조, Neon 연결, `/app/uploads` Cloud Storage 마운트, 도메인과 인그레스 설정은 리비전 간 유지한다.
+- GitHub OIDC와 Workload Identity Federation을 사용한다. `portfolio-actions/github` 공급자는 이 저장소의 `main` 배포 워크플로만 `portfolio-deploy` 서비스 계정으로 인증한다.
+- `ops/backup`이 바뀌면 백업 이미지를 빌드하고 도쿄의 `portfolio-db-backup` 작업에 다이제스트를 반영한다.
+- 운영 API의 Neon 연결 문자열은 `portfolio-neon-database-url`에 저장하고 TLS를 요구한다. Compose는 로컬 개발용 PostgreSQL을 사용한다.
 
-프로젝트 기본값은 `portfolio-514800`, 리전 기본값은 서울 `asia-northeast3`이다.
-AlloyDB, 업로드 버킷, Secret Manager, OIDC와 GitHub Variables의 초기 설정은
-[Cloud Run 배포 가이드](docs/cloud-run.md)에 정리되어 있다. SSH 배포용 `DEPLOY_*` 설정은
-더 이상 사용하지 않는다. 인증 시크릿은 Secret Manager에만 저장한다.
+관리자 이미지 생성을 사용하려면 로컬 Compose의 `.env`에 `OPENAI_API_KEY`를 설정한다.
+Cloud Run에서는 Secret Manager에 `portfolio-openai-api-key`를 저장하고 런타임 서비스 계정에 이 시크릿의 `roles/secretmanager.secretAccessor`를 부여한 뒤, 서비스의 `api` 컨테이너에 `OPENAI_API_KEY`를 해당 시크릿 버전으로 연결한다. 이후 다이제스트 배포는 기존 시크릿 연결을 유지한다.
+키가 없으면 생성 요청은 503을 반환한다. 관리자가 제출한 프롬프트는 OpenAI Images API로 전송되며 생성 요청에 사용료가 부과될 수 있다. 생성된 PNG의 업로드 URL은 공개된다.
+
+도메인을 Cloudflare Worker로 연결하는 구성과 전환 절차는 [게이트웨이 운영 문서](ops/edge/README.md)에 있다.
 
 ## Forge migration
 

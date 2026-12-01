@@ -1,37 +1,73 @@
+import { ArrowDown, Mail } from "lucide-react";
+import { SiGithub } from "react-icons/si";
+import type { Profile } from "../lib/profile";
 import { useReveal } from "../lib/useReveal";
 
-const Hero = () => {
-  const { ref, className } = useReveal<HTMLDivElement>();
-
+export default function Hero({ profile }: { profile: Profile }) {
+  const { ref, className } = useReveal<HTMLElement>();
   return (
-    <section id="hero" className="bg-navy px-4 py-24 md:px-8 md:py-32">
-      <div ref={ref} className={`mx-auto max-w-5xl ${className}`}>
-        <h1 className="max-w-2xl text-4xl font-semibold tracking-tight text-white md:text-5xl md:leading-[1.15]">
-          명확함과 정교함으로
-          <br />
-          안정적인 시스템을 만듭니다.
-        </h1>
-        <p className="mt-6 max-w-xl text-lg text-ink-on-navy-muted">
-          안녕하세요, 전재민입니다. 백엔드 엔지니어링, 성능 최적화,
-          깔끔한 아키텍처에 관심을 가진 개발자입니다.
-        </p>
-        <div className="mt-10 flex flex-wrap gap-4">
-          <a
-            href="#projects"
-            className="rounded-md bg-primary px-6 py-3 text-sm font-medium text-white transition-colors duration-[120ms] hover:bg-primary-hover active:bg-primary-pressed"
-          >
-            프로젝트 보기
-          </a>
-          <a
-            href="#story"
-            className="rounded-md border border-white/30 px-6 py-3 text-sm font-medium text-white transition-colors duration-[240ms] hover:border-white/60 hover:bg-white/5"
-          >
-            소개 읽기
-          </a>
+    <section ref={ref} className={`relative w-full pt-space-md ${className}`} id="hero">
+      <div className="relative overflow-hidden rounded-xl bg-primary-container text-on-primary shadow-xl p-space-lg md:p-space-xl lg:p-space-2xl" id="story">
+        <div className="absolute -right-20 -top-24 w-96 h-96 rounded-full bg-secondary/20 blur-3xl pointer-events-none">
+        </div>
+        <div className="absolute -left-20 -bottom-20 w-80 h-80 rounded-full bg-tier-platinum/10 blur-2xl pointer-events-none">
+        </div>
+        <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-space-lg items-center">
+          <div className="lg:col-span-7 flex flex-col space-y-space-md">
+            <div className="flex flex-wrap items-baseline gap-x-space-md gap-y-1">
+              <h1 className="font-display text-display text-on-primary tracking-tight font-bold">
+                {profile.name}
+              </h1>
+              <span className="font-body-lg text-body-lg text-primary-fixed-dim">
+                {profile.englishName}
+              </span>
+            </div>
+            <p className="font-headline-md text-headline-md text-primary-fixed font-medium leading-snug">
+              {profile.statement}
+            </p>
+            <p className="font-body-md text-body-md text-surface-container-high max-w-xl leading-relaxed">
+              {profile.bio}
+            </p>
+            <div className="pt-space-sm flex flex-wrap items-center gap-space-sm">
+              <a className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-surface-container-lowest text-primary font-body-sm text-body-sm font-semibold shadow-sm hover:bg-surface-container-low transition-colors" href="#projects">
+                <span>
+                  프로젝트 보기
+                </span>
+                <ArrowDown aria-hidden size={16} />
+              </a>
+              <a className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-surface-container-lowest/15 hover:bg-surface-container-lowest/25 text-on-primary font-body-sm text-body-sm font-medium transition-colors" href="#contact">
+                <span>
+                  연락하기
+                </span>
+                <Mail aria-hidden size={16} />
+              </a>
+            </div>
+          </div>
+          <div className="lg:col-span-5 relative flex justify-center items-center">
+            <div className="relative w-full max-w-[360px] aspect-[4/3] sm:aspect-square rounded-xl overflow-hidden shadow-2xl bg-primary">
+              <img alt="프로필 사진" className="w-full h-full object-cover object-center filter saturate-90 brightness-95" src={profile.photo || "/images/jaemin.jpg"}/>
+              <div className="absolute inset-0 bg-gradient-to-t from-primary-container via-transparent to-transparent opacity-80">
+              </div>
+              <a className="absolute bottom-4 left-4 right-4 p-3 rounded-lg bg-surface/90 backdrop-blur-md text-on-surface shadow-md flex items-center justify-between" href={`https://github.com/${profile.github}`}>
+                <div className="flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded-full bg-secondary-fixed flex items-center justify-center text-primary font-bold text-xs">
+                    <SiGithub aria-hidden size={19} />
+                  </div>
+                  <div className="flex flex-col">
+                    <span className="font-code-sm text-code-sm font-semibold text-text-primary">
+                      {profile.github}
+                    </span>
+                    <span className="font-body-sm text-body-sm text-text-secondary">
+                      GitHub 프로필
+                    </span>
+                  </div>
+                </div>
+                ↗
+              </a>
+            </div>
+          </div>
         </div>
       </div>
     </section>
   );
-};
-
-export default Hero;
+}

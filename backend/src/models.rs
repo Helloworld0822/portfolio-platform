@@ -215,8 +215,11 @@ impl TryFrom<&Row> for ContactMessage {
 
 #[derive(Debug, Deserialize, ToSchema)]
 pub struct CreateContactRequest {
+    /// After trimming, 1–200 Unicode code points.
     pub name: String,
+    /// After trimming, an email address of at most 254 UTF-8 bytes.
     pub email: String,
+    /// After trimming, 1–1,000 Unicode code points.
     pub message: String,
 }
 
@@ -252,16 +255,41 @@ impl TryFrom<&Row> for Comment {
 
 #[derive(Debug, Deserialize, ToSchema)]
 pub struct CreateCommentRequest {
+    /// After trimming, 1–200 Unicode code points.
     pub body: String,
+}
+
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum TimelineMarkerColor {
+    #[default]
+    Default,
+    Gold,
+    Silver,
+    Bronze,
+}
+
+impl TimelineMarkerColor {
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Default => "default",
+            Self::Gold => "gold",
+            Self::Silver => "silver",
+            Self::Bronze => "bronze",
+        }
+    }
 }
 
 #[derive(Debug, Serialize, Deserialize, ToSchema)]
 pub struct TimelineEntry {
+    pub marker_color: TimelineMarkerColor,
     pub id: Uuid,
     pub period: String,
     pub title: String,
     pub org: String,
     pub description: String,
+    pub attachments: Vec<ProjectAttachment>,
+    pub icon_url: String,
     pub sort_order: i32,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
@@ -271,12 +299,19 @@ impl TryFrom<&Row> for TimelineEntry {
     type Error = anyhow::Error;
     fn try_from(row: &Row) -> Result<Self, Self::Error> {
         Ok(TimelineEntry {
+            marker_color: serde_json::from_value(serde_json::Value::String(
+                row.try_get("marker_color")?,
+            ))?,
             id: row.try_get::<_, Uuid>("id").map_err(|_| row_err())?,
             period: row.try_get::<_, String>("period").map_err(|_| row_err())?,
             title: row.try_get::<_, String>("title").map_err(|_| row_err())?,
             org: row.try_get::<_, String>("org").map_err(|_| row_err())?,
             description: row
                 .try_get::<_, String>("description")
+                .map_err(|_| row_err())?,
+            attachments: serde_json::from_value(row.try_get("attachments")?)?,
+            icon_url: row
+                .try_get::<_, String>("icon_url")
                 .map_err(|_| row_err())?,
             sort_order: row.try_get::<_, i32>("sort_order").map_err(|_| row_err())?,
             created_at: row
@@ -291,18 +326,27 @@ impl TryFrom<&Row> for TimelineEntry {
 
 #[derive(Debug, Deserialize, ToSchema)]
 pub struct CreateTimelineRequest {
+    #[serde(default)]
+    pub marker_color: TimelineMarkerColor,
+    #[serde(default)]
+    pub attachments: Vec<ProjectAttachment>,
     pub period: String,
     pub title: String,
     pub org: String,
     pub description: String,
+    #[serde(default)]
+    pub icon_url: String,
 }
 
 #[derive(Debug, Deserialize, ToSchema)]
 pub struct UpdateTimelineRequest {
+    pub marker_color: Option<TimelineMarkerColor>,
+    pub attachments: Option<Vec<ProjectAttachment>>,
     pub period: Option<String>,
     pub title: Option<String>,
     pub org: Option<String>,
     pub description: Option<String>,
+    pub icon_url: Option<String>,
 }
 
 #[derive(Debug, Deserialize, ToSchema)]

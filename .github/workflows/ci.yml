@@ -71,6 +71,10 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
+      - name: Test Cloudflare gateway
+        working-directory: .
+        run: node --test ops/edge/worker.test.mjs
+
       - name: Install dependencies
         run: npm ci
 
@@ -86,6 +90,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Verify Cloud Run API runtime selection and rollback (offline)
+        run: python3 scripts/test-cloud-run-api-runtime.py
+
       - name: Prepare .env for build
         run: cp .env.example .env
 
@@ -98,7 +105,6 @@ jobs:
       - name: Validate Cloud Run deployment script
         run: |
           bash -n scripts/deploy-cloud-run.sh
-          sh -n deploy/cloud-run/backup.sh
 
       - name: Build Cloud Run gateway
         run: >-

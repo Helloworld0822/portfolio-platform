@@ -1,3 +1,4 @@
+import { SiGithub } from "react-icons/si";
 import { useEffect, useState, type FormEvent } from "react";
 import { authFetch } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
@@ -41,6 +42,11 @@ const CommentSection = ({ postId }: CommentSectionProps) => {
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     if (!draft.trim()) {
+      return;
+    }
+
+    if (Array.from(draft.trim()).length > 200) {
+      setError("댓글은 200자까지 입력할 수 있습니다.");
       return;
     }
 
@@ -97,7 +103,7 @@ const CommentSection = ({ postId }: CommentSectionProps) => {
           <p className="text-sm text-ink-muted">첫 댓글을 남겨보세요.</p>
         )}
         {comments?.map((comment) => (
-          <div key={comment.id} className="flex gap-3">
+          <div key={comment.id} className="flex gap-3 rounded-lg bg-surface-1 p-4">
             {comment.author_avatar_url ? (
               <img
                 src={comment.author_avatar_url}
@@ -107,8 +113,8 @@ const CommentSection = ({ postId }: CommentSectionProps) => {
             ) : (
               <div className="size-9 shrink-0 rounded-full bg-surface-2" />
             )}
-            <div>
-              <div className="flex items-baseline gap-2">
+            <div className="min-w-0 wrap-anywhere">
+              <div className="flex flex-wrap items-baseline gap-2">
                 <span className="text-sm font-semibold text-ink">
                   {comment.author_login}
                 </span>
@@ -143,7 +149,6 @@ const CommentSection = ({ postId }: CommentSectionProps) => {
               onChange={(event) => setDraft(event.target.value)}
               placeholder="댓글을 남겨보세요"
               rows={3}
-              maxLength={2000}
               className="w-full rounded-md border border-border bg-canvas p-3 text-sm text-ink outline-none focus-visible:border-primary"
             />
             {error && <p className="mt-2 text-sm text-danger">{error}</p>}
@@ -159,9 +164,9 @@ const CommentSection = ({ postId }: CommentSectionProps) => {
           <button
             type="button"
             onClick={() => login(`/blog/${postId}`)}
-            className="rounded-md border border-border px-4 py-2 text-sm font-medium text-ink transition-colors duration-[240ms] hover:bg-surface-1"
+            className="rounded-md border border-border bg-canvas px-4 py-2 text-sm font-medium text-ink transition-colors duration-[240ms] hover:bg-surface-1"
           >
-            GitHub으로 로그인하고 댓글 남기기
+            <SiGithub aria-hidden className="mr-2 inline-block" />GitHub으로 로그인하고 댓글 남기기
           </button>
         )}
       </div>

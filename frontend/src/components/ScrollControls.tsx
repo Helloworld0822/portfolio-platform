@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { ChevronDown, ChevronUp } from "lucide-react";
 
-const SECTION_IDS = ["hero", "story", "timeline", "skills", "projects", "contact"];
+const SECTION_IDS = ["hero", "timeline", "skills", "stats", "projects", "contact"];
 
 const buttonClass =
   "flex size-9 items-center justify-center rounded-md border border-border bg-canvas text-ink-muted shadow-card transition-colors duration-[120ms] hover:bg-surface-1 hover:text-ink disabled:cursor-not-allowed disabled:opacity-40";
@@ -46,7 +46,7 @@ const ScrollControls = () => {
   };
 
   return (
-    <div className="fixed right-4 top-1/2 z-40 flex -translate-y-1/2 flex-col gap-2 md:right-6">
+    <div className="fixed right-6 top-1/2 z-40 hidden -translate-y-1/2 flex-col gap-2 md:flex">
       <button
         type="button"
         onClick={() => go(current - 1)}

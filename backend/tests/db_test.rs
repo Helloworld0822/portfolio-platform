@@ -34,7 +34,18 @@ async fn concurrent_startup_migrations_are_idempotent() {
         .query_one("SELECT COUNT(*) FROM _sqlx_migrations WHERE success", &[])
         .await
         .unwrap();
-    assert_eq!(row.get::<_, i64>(0), 11);
+    let migration_files = std::fs::read_dir("./migrations")
+        .unwrap()
+        .filter_map(Result::ok)
+        .filter(|e| {
+            let name = e.file_name();
+            let name = name.to_string_lossy();
+            name.split('_')
+                .next()
+                .is_some_and(|n| n.parse::<u32>().is_ok())
+        })
+        .count() as i64;
+    assert_eq!(row.get::<_, i64>(0), migration_files);
     assert!(conn.query("SELECT id FROM posts", &[]).await.is_ok());
 }
 

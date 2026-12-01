@@ -1,14 +1,17 @@
+import { SiGithub } from "react-icons/si";
 import { useState } from "react";
 import { useAuth } from "../../lib/auth";
 import PostManager from "./PostManager";
 import ProjectManager from "./ProjectManager";
 import TimelineManager from "./TimelineManager";
 import Inbox from "./Inbox";
+import ProfileManager from "./ProfileManager";
 import BansManager from "./BansManager";
 
-type Tab = "posts" | "projects" | "timeline" | "inbox" | "bans";
+type Tab = "profile" | "posts" | "projects" | "timeline" | "inbox" | "bans";
 
 const tabs: { id: Tab; label: string }[] = [
+  { id: "profile", label: "소개" },
   { id: "posts", label: "글" },
   { id: "projects", label: "프로젝트" },
   { id: "timeline", label: "경력" },
@@ -33,7 +36,7 @@ const Admin = () => {
             onClick={() => login("/admin")}
             className="mt-6 rounded-md bg-primary px-6 py-2.5 text-sm font-medium text-white transition-colors duration-[120ms] hover:bg-primary-hover active:bg-primary-pressed"
           >
-            GitHub으로 로그인
+            <SiGithub aria-hidden className="mr-2 inline-block" />GitHub으로 로그인
           </button>
         </div>
       </section>
@@ -74,7 +77,7 @@ const Admin = () => {
           </button>
         </div>
 
-        <div className="mt-6 flex gap-1 border-b border-border">
+        <div className="mt-6 flex flex-wrap gap-1 border-b border-border">
           {tabs.map(({ id, label }) => (
             <button
               key={id}
@@ -92,6 +95,7 @@ const Admin = () => {
         </div>
 
         <div className="mt-8">
+          {tab === "profile" && <ProfileManager />}
           {tab === "posts" && <PostManager />}
           {tab === "projects" && <ProjectManager />}
           {tab === "timeline" && <TimelineManager />}

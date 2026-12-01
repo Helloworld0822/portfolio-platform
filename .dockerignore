@@ -29,3 +29,5 @@ frontend-forge/test-results
 **/*.pyc
 **/*.pyo
 erl_crash.dump
+
+gha-creds-*.json

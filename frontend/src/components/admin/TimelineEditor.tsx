@@ -1,4 +1,12 @@
+import { useState } from "react";
+import { timelineMarkers } from "../../lib/timeline";
+import MediaEditor from "./MediaEditor";
+import type { ProjectAttachment } from "./ProjectEditor";
+
 interface EntryDraft {
+  icon_url: string;
+  marker_color: string;
+  attachments: ProjectAttachment[];
   period: string;
   title: string;
   org: string;
@@ -28,13 +36,14 @@ const TimelineEditor = ({
   onSave,
   onCancel,
 }: TimelineEditorProps) => {
+  const [uploading, setUploading] = useState(false);
   return (
     <div>
       <h2 className="text-lg font-semibold text-navy">
         {editingId ? "경력 수정" : "새 경력"}
       </h2>
 
-      <div className="mt-5 space-y-4">
+      <fieldset disabled={saving || uploading} className="mt-5 space-y-4">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
             <label htmlFor="timeline-period" className={editorLabelClass}>
@@ -78,6 +87,20 @@ const TimelineEditor = ({
         </div>
 
         <div>
+          <label htmlFor="timeline-marker" className={editorLabelClass}>
+            타임라인 표시 색상
+          </label>
+          <select
+            id="timeline-marker"
+            value={draft.marker_color}
+            onChange={(e) => onChange({ ...draft, marker_color: e.target.value })}
+            className={editorInputClass}
+          >
+            {timelineMarkers.map(marker => <option key={marker.value} value={marker.value}>{marker.label}</option>)}
+          </select>
+        </div>
+
+        <div>
           <label htmlFor="timeline-description" className={editorLabelClass}>
             설명
           </label>
@@ -89,6 +112,9 @@ const TimelineEditor = ({
             className={editorInputClass}
           />
         </div>
+
+        <MediaEditor attachments={draft.attachments} onUploading={setUploading}
+          onChange={attachments => onChange({ ...draft, attachments, icon_url: attachments.find(item => item.kind === "icon")?.url ?? "" })} />
 
         {error && <p className="text-sm text-danger">{error}</p>}
 
@@ -109,7 +135,7 @@ const TimelineEditor = ({
             취소
           </button>
         </div>
-      </div>
+      </fieldset>
     </div>
   );
 };

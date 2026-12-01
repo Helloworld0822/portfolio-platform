@@ -6,14 +6,10 @@ Guidance for AI agents working in this repository.
 
 Self-hosted portfolio + blog platform. React 19 + TypeScript + Vite + Tailwind 4
 frontend, Rust + Actix-web 4 + bb8/tokio-postgres backend, nginx gateway,
-PostgreSQL 16 locally. Production uses GCP Cloud Run (project `portfolio-514800`),
-with nginx ingress, API and AlloyDB Auth Proxy sidecars, AlloyDB Express
-PostgreSQL 18 in Tokyo and a Cloud Storage uploads mount.
-Compose remains available for local development and retains the stopped legacy
-data volumes. Production cut over to Cloud Run on 2026-11-15. The root and two
-public hostnames share one stack:
+PostgreSQL on Neon, deployed to Cloud Run behind a Cloudflare Worker. Compose serves local development. Three public hostnames share one stack:
 
-- **helloworld0822.xyz** — redirects to the portfolio host
+- **helloworld0822.xyz** — root portfolio entry point
+
 - **portfolio.helloworld0822.xyz** — `GET /`: portfolio home sections
 - **blog.helloworld0822.xyz** — `GET /blog*`: blog list + posts
 
@@ -33,11 +29,7 @@ host.
 | `docker-compose.yml` | nginx (build+serve frontend) + api + postgres |
 | `.env` (not committed) | Secrets + runtime config; `.env.example` is the template |
 | `.github/workflows/ci.yml` | fmt/clippy/test + npm lint/build + compose validation |
-| `deploy/cloud-run/service.yaml` | Cloud Run template (nginx 8080 + API 8081 + AlloyDB Auth Proxy 5432), Cloud Storage uploads |
-| `deploy/cloud-run/backup-job.yaml` | Daily serverless PostgreSQL 18 backup job; image built from `backup.Containerfile` and `backup.sh` |
-| `scripts/deploy-cloud-run.sh` | Build amd64 images, push to Artifact Registry, render/deploy Cloud Run and check health |
-| `docs/cloud-run.md` | GCP provisioning, secrets/OIDC, data migration and domain cutover |
-| `.github/workflows/deploy.yml` | Cloud Run deploy using GitHub OIDC after a successful main push CI |
+| `.github/workflows/deploy.yml` | keyless deployment of digest-pinned images to Cloud Run via Workload Identity Federation |
 
 ## Local development
 
@@ -60,6 +52,8 @@ cd frontend
 npm install
 npm run dev   # http://localhost:5173
 ```
+
+Vite proxies `/api` and `/uploads` to localhost:8080. Set `PORTFOLIO_API_ORIGIN` in `frontend/.env.local` for a different local API port. The homepage loads introduction and skills from `GET /api/profile` (migration 0015). The 소개 admin tab saves changes with `PUT /api/admin/profile`. Public project detail uses `GET /api/projects/{id}` and only returns published records.
 
 Migrations auto-apply on backend startup (`backend/migrations/`).
 
@@ -96,67 +90,21 @@ it never reads `.env` or touches production. `.github/workflows/forge.yml` runs
 this suite separately. `backend-forge/toolchain` pins the required compiler ABI.
 Do not deploy the Forge override without staging/rollout review.
 
+Update all language components with `python3 scripts/update-forge-toolchain.py
+--revision <compiler-ref>`; use `--source-root <parent>` for committed local
+repositories. Verify with `--check` and `python3 scripts/test-forge-toolchain.py`.
+The generated `toolchain/lock.json` and `toolchain/sources/` must change together.
+Backend and frontend containers verify the bundle and use its generated SDK
+headers. Preserve user edits in the production checkout and benchmark only
+uniquely labeled disposable resources.
+
 ## Deployment
 
-The default deployment workflow targets Cloud Run in `portfolio-514800`, region
-`asia-northeast3`. Follow `docs/cloud-run.md` for provisioning and cutover.
-Application secrets come from Secret Manager; never bake `.env` or GitHub OIDC
-credential files into images. The script does not source `.env`.
-Public domains use the global external Application Load Balancer at reserved
-address `portfolio-public-ip`. Its `portfolio-backend` overwrites
-`X-Portfolio-Client-IP` with `{client_ip_address}`. Keep Cloud Run ingress set to
-`internal-and-cloud-load-balancing` so public callers cannot forge that header.
-AlloyDB connections use the loopback Auth Proxy with IAM and mTLS; direct public
-database connections require connectors. Preserve the existing JWT/OAuth secrets
-and GitHub token when migrating. Keep max instances at 1 until bans/rate limits are shared across instances.
-Min instances 0 and request-based CPU allow idle scale-down. The proxy uses lazy
-refresh because CPU is throttled between requests. Background metadata refresh
-is best-effort while CPU is allocated; do not raise the minimum to preserve it.
-Production AlloyDB Express is `portfolio-express/portfolio-primary` in
-`asia-northeast1`, with canonical proxy URI project number `1024499736581`.
-Express has no managed backups/PITR. Cloud Run job `portfolio-db-backup` runs
-daily at 03:00 Asia/Seoul via Cloud Scheduler, retaining private dumps for 30 days
-in `portfolio-514800-db-backups`. Validate restores only in disposable databases.
-Migrations use a transaction advisory lock to serialize concurrent startups.
-Only use disposable databases/buckets for validation; never migrate production
-data or switch DNS as part of a code-only change.
+The production service is `portfolio-platform` in `portfolio-514800/asia-northeast3`. The production nginx image uses `nginx/cloud-run.conf` and forwards API and upload requests to the selected API container on 127.0.0.1:8081. The API uses the Neon Secret Manager reference and mounts its existing GCS bucket at `/app/uploads`.
 
-The remote legacy SSH Deploy workflow is disabled. Keep it disabled until the
-Cloud Run workflow changes are committed and GitHub OIDC is configured; otherwise
-a main push can reset this checkout and restart the retired Compose stack.
+Three exact Cloudflare Worker Routes cover the apex, portfolio and blog hosts. Their proxied A records point at the placeholder 192.0.2.1. The Worker authenticates to the fixed Cloud Run origin using a Google ID token. Cloud Run enforces invoker IAM. nginx trusts the `X-Portfolio-Client-IP` header replaced by the authenticated Worker. See `ops/edge/README.md` for deployment and temporary staging.
 
-### Retired Compose host
-
-The former production host is this development machine (x86_64 Ubuntu, hostname
-`helloworld0822`). Its nginx, API and PostgreSQL Compose containers were stopped
-on 2026-11-15, retaining the database and uploads volumes. The main checkout is
-`/home/helloworld0822/coding/portfolio-platform`; the sibling
-`portfolio-platform-{permit,steelhead}` directories are git worktrees.
-The former SSH workflow has been replaced. Manual Compose deployment remains
-available with `GIT_MASTER=1 git pull --ff-only origin main` followed by
-`docker compose up -d --build`. Key gotchas for the existing host:
-
-1. Images are built locally as `portfolio-platform-{nginx,api}:latest` (the
-   frontend is built into the nginx image; there's no separate frontend
-   image or container).
-2. After rebuilding api, nginx can serve stale upstream DNS → 502.
-   Fix: `docker compose up -d --force-recreate nginx`.
-3. The `.xyz` domains now use DNS-only A records to `34.49.1.79`.
-   `~/.cloudflared/portfolio-platform-config.yml` forwards legacy site routes to
-   that HTTPS load balancer and still serves unrelated `omniroute` on port 20128;
-   do not stop the shared tunnel to retire the portfolio app.
-   `/etc/cloudflared/config.yml` exposes
-   sshd as `ssh.helloworld0822.site`. Plain TCP to that hostname does NOT
-   reach sshd — the deploy workflow connects via a
-   `cloudflared access ssh --hostname %h` ProxyCommand.
-4. The former SSH deploy used repo secrets `DEPLOY_HOST` / `DEPLOY_USER` / `DEPLOY_SSH_KEY`
-   (+ optional `DEPLOY_KNOWN_HOSTS`) and the variable `DEPLOY_PATH`; the key
-   pair's public half is in `~/.ssh/authorized_keys`.
-5. The former deploy ran `git reset --hard origin/main` in the main checkout.
-   Cloud Run deployment builds a checked-out CI commit and does not reset this host.
-6. Uploaded files persist in an `uploads-data` volume mounted at
-   `/app/uploads` — container recreation does not lose them.
-7. OAuth creds and secrets live only in the server `.env`; never commit `.env`.
+A successful main push through CI triggers `.github/workflows/deploy.yml`. It checks out the tested SHA, builds changed image inputs, then deploys both selected digests in one revision. The public health probe rolls traffic back if needed. Changes under `ops/backup` also release a new image to the `portfolio-db-backup` Cloud Run job in Tokyo. A manual dispatch targets the current main commit. See [Forge Cloud Run rollout](docs/forge-cloud-run.md) for the staged API-only opt-in, exact digest gate and rollback. GitHub authenticates via a repo- and workflow-restricted Workload Identity Federation principal. Keep production credentials in Secret Manager.
 
 ## Rules / conventions
 
@@ -189,7 +137,7 @@ available with `GIT_MASTER=1 git pull --ff-only origin main` followed by
   and hourly, including account aggregates; failed fetches preserve stored values.
   Integration tests use mock GitHub responses and a disposable PostgreSQL database.
 - `backend/src/routes/uploads.rs`: `POST /api/admin/uploads` multipart upload
-  (png/jpg/jpeg/gif/webp/svg/pdf, 20MB cap) → `/uploads/{uuid}.{ext}`,
+  (png/jpg/jpeg/gif/webp/svg/pdf/ppt/pptx, 20MB cap) → `/uploads/{uuid}.{ext}`,
   served by actix-files. Requires admin JWT.
 - `backend/src/bans.rs`: abuse controls. IP bans and blocked GitHub logins live
   in Postgres (`banned_ips`, `blocked_users` via `migrations/0010_bans.sql`) with
@@ -205,6 +153,14 @@ available with `GIT_MASTER=1 git pull --ff-only origin main` followed by
 - `backend/src/routes/timeline.rs`: timeline ("경력") CRUD +
   `POST /api/admin/timeline/reorder` (full `ids` list in desired order).
   Seeded by `migrations/0008_timeline.sql`.
+  Optional `icon_url` from `migrations/0014_timeline_icons.sql` accepts uploaded
+  image paths; the admin editor uploads, previews, and removes career logos.
+- Project attachments use the first image as the public card cover; the detail
+  page shows full images and links to originals. Career and skills share two
+  columns from 1024px, with vertically stacked skill categories and items.
+- Project and post editors support AI image generation through the admin-only
+  `POST /api/admin/images/generate` route. Bundled illustrations also work
+  without an image provider key.
 - DB columns added by `migrations/0007_*`: `repo_languages JSONB`,
   `repo_private BOOLEAN`, `attachments JSONB`.
 ### Forge frontend
