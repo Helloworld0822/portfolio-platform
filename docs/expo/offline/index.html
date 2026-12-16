@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>맞팔탐정 — 인스타그램 팔로우 관계를 내 브라우저에서 확인</title>
+  <meta name="description" content="인스타그램 팔로우 관계를 네 가지로 분류하는 크롬 확장 프로그램 맞팔탐정의 기능과 설치 방법을 안내합니다.">
+  <meta name="theme-color" content="#fbfaf8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#171614" media="(prefers-color-scheme: dark)">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">본문으로 건너뛰기</a>
+  <header class="site-header">
+    <nav class="site-nav shell" aria-label="주요 메뉴">
+      <a class="brand" href="./index.html" aria-current="page">맞팔탐정</a>
+      <div class="nav-links">
+        <a href="#sample">기능 미리보기</a>
+        <a href="#install">설치 방법</a>
+        <a href="./privacy/index.html">개인정보 처리방침</a>
+      </div>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="hero shell" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <h1 id="hero-title">누가 나를<br>안 따라올까?</h1>
+        <p class="lead">맞팔, 나만 팔로우, 나를 팔로우, 인플루언서를 데스크톱 크롬에서 분류합니다. 결과는 설치한 브라우저에만 저장됩니다.</p>
+        <a class="primary-link" href="#install">수동 설치 방법 보기</a>
+        <p class="availability">Chrome 웹 스토어 심사 전입니다. 현재 공식 스토어 링크나 모바일 앱은 없습니다.</p>
+      </div>
+
+      <section class="preview" id="sample" aria-labelledby="sample-title">
+        <div class="preview-heading">
+          <div>
+            <h2 id="sample-title">결과 미리보기</h2>
+            <p>아래 이름과 수치는 기능 설명을 위한 가상 샘플입니다.</p>
+          </div>
+          <span class="sample-label">샘플 데이터</span>
+        </div>
+
+        <div class="tabs" role="tablist" aria-label="분류 결과">
+          <button id="tab-not-following" role="tab" aria-selected="true" aria-controls="sample-panel" data-group="notFollowingBack" tabindex="0">나만 팔로우 <span>3</span></button>
+          <button id="tab-mutual" role="tab" aria-selected="false" aria-controls="sample-panel" data-group="mutual" tabindex="-1">맞팔 <span>2</span></button>
+          <button id="tab-fans" role="tab" aria-selected="false" aria-controls="sample-panel" data-group="fans" tabindex="-1">나를 팔로우 <span>2</span></button>
+          <button id="tab-influencers" role="tab" aria-selected="false" aria-controls="sample-panel" data-group="influencers" tabindex="-1">인플루언서 <span>1</span></button>
+        </div>
+
+        <div id="sample-panel" class="sample-panel" role="tabpanel" aria-labelledby="tab-not-following" tabindex="0">
+          <p id="sample-description" class="group-description"></p>
+          <ul id="sample-list" class="account-list" aria-live="polite"></ul>
+        </div>
+        <p class="preview-boundary">이 페이지는 인스타그램에 연결하지 않으며 계정 정보도 요청하지 않습니다.</p>
+      </section>
+    </section>
+
+    <section class="explanation shell" aria-labelledby="how-title">
+      <div class="section-copy">
+        <h2 id="how-title">비교 기준은 단순합니다</h2>
+        <p>팔로워 목록과 팔로잉 목록의 계정 식별자를 비교합니다. 인플루언서는 ‘나만 팔로우’ 중 인증 계정이거나 팔로워 10,000명 이상인 계정입니다.</p>
+      </div>
+      <dl class="definitions">
+        <div><dt>나만 팔로우</dt><dd>나는 팔로우하지만 상대는 나를 팔로우하지 않음</dd></div>
+        <div><dt>맞팔</dt><dd>서로 팔로우함</dd></div>
+        <div><dt>나를 팔로우</dt><dd>상대는 나를 팔로우하지만 나는 팔로우하지 않음</dd></div>
+        <div><dt>인플루언서</dt><dd>‘나만 팔로우’ 중 인증 또는 팔로워 10,000명 이상</dd></div>
+      </dl>
+    </section>
+
+    <section class="install shell" id="install" aria-labelledby="install-title">
+      <div class="section-copy">
+        <h2 id="install-title">데스크톱 크롬에 수동 설치</h2>
+        <p>아직 웹 스토어에서 받을 수 없습니다. 프로젝트 제공자로부터 받은 압축 해제된 확장 프로그램 폴더가 있을 때만 아래 절차를 진행하세요.</p>
+      </div>
+      <ol class="steps">
+        <li><strong>확장 프로그램 폴더 준비</strong><span>프로젝트 소스의 빌드 결과인 <code>dist</code> 폴더를 준비합니다.</span></li>
+        <li><strong>개발자 모드 켜기</strong><span>주소창에서 <code>chrome://extensions</code>를 열고 ‘개발자 모드’를 켭니다.</span></li>
+        <li><strong>압축해제된 확장 프로그램 로드</strong><span>버튼을 눌러 준비한 <code>dist</code> 폴더를 선택합니다.</span></li>
+        <li><strong>직접 분석 시작</strong><span>데스크톱에서 instagram.com에 로그인한 탭을 열고 맞팔탐정의 ‘분석 시작’을 누릅니다.</span></li>
+      </ol>
+      <aside class="caution" aria-labelledby="caution-title">
+        <h3 id="caution-title">사용 전 확인</h3>
+        <p>설치된 확장 프로그램은 사용자가 시작한 경우에만 로그인된 instagram.com 탭에서 목록을 조회합니다. Instagram의 비공식 웹 요청을 사용하므로 요청 제한이 발생할 수 있고, 사용 여부는 Instagram 약관을 확인한 뒤 판단해야 합니다.</p>
+      </aside>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="shell footer-inner">
+      <p><strong>맞팔탐정</strong><br><span>웹 미리보기는 고정된 가상 데이터만 사용합니다.</span></p>
+      <a href="./privacy/index.html">개인정보 처리방침</a>
+    </div>
+  </footer>
+</body>
+</html>
