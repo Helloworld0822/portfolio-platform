@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>전시 포스터</title>
+<style>
+  @page { size: A4; margin: 0; }
+  html, body { margin: 0; }
+  body {
+    width: 210mm; height: 297mm; box-sizing: border-box; padding: 22mm 20mm;
+    font-family: "Pretendard Variable", Pretendard, "Noto Sans KR", "Apple SD Gothic Neo", sans-serif;
+    color: #05231f; background: #f9f9f6;
+    display: flex; flex-direction: column; align-items: center; text-align: center;
+  }
+  h1 { font-size: 30pt; margin: 0 0 4mm; }
+  .lead { font-size: 14pt; color: #39665f; margin: 0 0 12mm; }
+  img { width: 110mm; height: 110mm; background: #fff; padding: 4mm; border-radius: 4mm; }
+  .scan { font-size: 16pt; font-weight: 600; margin: 8mm 0 12mm; }
+  ul { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 3mm 10mm; font-size: 12pt; text-align: left; }
+  .url { margin-top: auto; font-size: 10pt; color: #727877; }
+</style>
+</head>
+<body>
+  <h1>재민의 프로젝트 전시</h1>
+  <p class="lead">8개 프로젝트를 휴대폰으로 바로 체험해 보세요</p>
+  <img src="qr.svg" alt="전시 허브 QR 코드">
+  <p class="scan">카메라로 QR을 찍으세요</p>
+  <ul>
+    <li>유로벡터 · 드론 배송 시뮬레이션</li>
+    <li>포지랭 · 직접 만든 언어</li>
+    <li>스택박스 · 코드 협업 공간</li>
+    <li>ChatGend · AI 채팅</li>
+    <li>DayFlow · AI 일정 플래너</li>
+    <li>멀티 지뢰찾기 · 실시간 대전</li>
+    <li>맞팔탐정 · 크롬 확장</li>
+    <li>포트폴리오 · 만든 사람 소개</li>
+  </ul>
+  <p class="url">portfolio.helloworld0822.xyz/expo</p>
+</body>
+</html>
