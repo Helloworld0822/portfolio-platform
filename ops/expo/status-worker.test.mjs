@@ -9,20 +9,29 @@ function kv(initial) {
 }
 
 const deadId = "mines";
-const sendWith = (hooks) => async (url) => {
+const sendWith = (hooks, statusFor = () => 200) => async (url) => {
   if (url === "https://hook.example/") return hooks.push(url), new Response("");
-  const t = targets.find((x) => x.api === url);
+  const t = targets.find((x) => x.api === url || x.url === url);
   if (t.id === deadId) throw new TypeError("fetch failed");
-  return new Response("ok", { status: t.id === "chatgend" ? 503 : 200 });
+  return new Response("ok", { status: statusFor(t, url) });
 };
 
-test("classifies network errors and 5xx as down, everything else up", async () => {
+test("classifies network errors and non-2xx responses as down", async () => {
   const env = { STATUS: kv() };
-  const snap = await check(env, sendWith([]), 1);
+  const snap = await check(env, sendWith([], (t) => t.id === "chatgend" ? 503 : 200), 1);
   assert.equal(Object.keys(snap).length, targets.length);
   assert.equal(snap[deadId].up, false);
   assert.equal(snap.chatgend.up, false);
   assert.equal(snap.portfolio.up, true);
+});
+
+test("requires the visitor URL as well as the API to return 2xx", async () => {
+  const webOnlyFailure = targets.find((t) => t.id === "neurovector");
+  const env = { STATUS: kv() };
+  const snap = await check(env, sendWith([], (_target, url) => url === webOnlyFailure.url ? 403 : 200), 1);
+  assert.equal(snap.neurovector.up, false);
+  assert.equal(snap.neurovector.status, 403);
+  assert.equal(snap.forge.up, true);
 });
 
 test("alerts once per state change, not on first observation", async () => {
@@ -39,8 +48,16 @@ test("alerts once per state change, not on first observation", async () => {
 });
 
 test("serves status.json with CORS for the hub", async () => {
-  const env = { STATUS: kv({ portfolio: { up: true } }) };
+  const fresh = { id: "portfolio", up: true, at: Date.now(), ms: 8, status: 200 };
+  const env = { STATUS: kv({ portfolio: fresh }) };
   const res = await worker.fetch(new Request("https://status.helloworld0822.xyz/status.json"), env);
   assert.equal(res.headers.get("access-control-allow-origin"), "*");
-  assert.deepEqual(await res.json(), { portfolio: { up: true } });
+  assert.deepEqual(await res.json(), { portfolio: fresh });
+});
+
+test("does not serve stale successful snapshots as up", async () => {
+  const stale = { id: "portfolio", up: true, at: 1, ms: 8, status: 200 };
+  const env = { STATUS: kv({ portfolio: stale }) };
+  const res = await worker.fetch(new Request("https://status.helloworld0822.xyz/status.json"), env);
+  assert.deepEqual(await res.json(), { portfolio: { ...stale, up: false } });
 });

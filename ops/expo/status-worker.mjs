@@ -1,12 +1,15 @@
 import { targets } from "./targets.mjs";
 
 const TIMEOUT_MS = 8000;
+const STALE_AFTER_MS = 90000;
 
 export async function probe(target, send = fetch) {
   const started = Date.now();
   try {
-    const res = await send(target.api, { redirect: "follow", signal: AbortSignal.timeout(TIMEOUT_MS) });
-    return { id: target.id, up: res.status < 500, status: res.status, ms: Date.now() - started };
+    const urls = target.api === target.url ? [target.api] : [target.api, target.url];
+    const responses = await Promise.all(urls.map((url) => send(url, { redirect: "follow", signal: AbortSignal.timeout(TIMEOUT_MS) })));
+    const failed = responses.find((res) => res.status < 200 || res.status >= 300);
+    return { id: target.id, up: !failed, status: failed?.status ?? responses.at(-1).status, ms: Date.now() - started };
   } catch (e) {
     return { id: target.id, up: false, status: 0, ms: Date.now() - started, error: String(e?.name ?? e) };
   }
@@ -37,12 +40,14 @@ const page = (snapshot) => `<!doctype html><html lang="ko"><meta charset="utf-8"
   return `<li><a href="${t.url}">${t.name}</a><span class="${s && !s.up ? "down" : ""}">${label}</span></li>`;
 }).join("")}</ul>`;
 
+const currentSnapshot = (snapshot, now = Date.now()) => Object.fromEntries(Object.entries(snapshot).map(([id, result]) => [id, result.up && now - result.at > STALE_AFTER_MS ? { ...result, up: false } : result]));
+
 export default {
   async scheduled(_event, env, ctx) {
     ctx.waitUntil(check(env));
   },
   async fetch(request, env) {
-    const snapshot = JSON.parse((await env.STATUS.get("latest")) ?? "{}");
+    const snapshot = currentSnapshot(JSON.parse((await env.STATUS.get("latest")) ?? "{}"));
     if (new URL(request.url).pathname === "/status.json") {
       return Response.json(snapshot, { headers: { "access-control-allow-origin": "*", "cache-control": "no-store" } });
     }

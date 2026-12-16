@@ -1,34 +1,35 @@
 #!/usr/bin/env bash
-# Remove every exhibition resource. Dry run unless --confirm is given.
-# Only touches project hw0822-expo-2026 and the expo Pages/DNS names below.
+# Dry run unless --confirm is given.
 set -euo pipefail
 
 project=hw0822-expo-2026
 region=asia-northeast3
-pages=(chatgend dayflow mines instadetective)
-dns=(stackbox stackbox-api chatgend chatgend-api dayflow dayflow-api mines mines-api instadetective status)
+services=(mines-api stackbox-api stackbox-web stackbox-worker chatgend-api dayflow-api)
+ownership_label=expo
+ownership_value=2026
 
 confirm=false
-[[ ${1:-} == --confirm ]] && confirm=true
+case "$#:${1:-}" in
+  0:) ;;
+  1:--confirm) confirm=true ;;
+  *) echo "usage: $0 [--confirm]" >&2; exit 2 ;;
+esac
 
 run() {
   if $confirm; then "$@"; else echo "would run: $*"; fi
 }
 
-for s in $(gcloud run services list --project "$project" --region "$region" --format='value(metadata.name)'); do
-  run gcloud run services delete "$s" --project "$project" --region "$region" -q
+for service in "${services[@]}"; do
+  owner=$(gcloud run services describe "$service" --project "$project" --region "$region" --format="value(metadata.labels.$ownership_label)" 2>/dev/null || true)
+  if [[ $owner == "$ownership_value" ]]; then
+    run gcloud run services delete "$service" --project "$project" --region "$region" -q
+  elif [[ -z $owner ]]; then
+    echo "skip $service (not deployed or missing ownership label)"
+  else
+    echo "skip $service (ownership label is $owner)"
+  fi
 done
-for j in $(gcloud run jobs list --project "$project" --region "$region" --format='value(metadata.name)'); do
-  run gcloud run jobs delete "$j" --project "$project" --region "$region" -q
-done
-for p in "${pages[@]}"; do
-  run npx -y wrangler pages project delete "$p" --yes
-done
-run npx -y wrangler delete --name expo-status --force
-for d in "${dns[@]}"; do
-  echo "manual: remove DNS record $d.helloworld0822.xyz in Cloudflare"
-done
-echo "manual: delete Neon project 'expo', Upstash database, revoke OpenAI expo key"
-run gcloud projects delete "$project" -q
+
+echo "manual: review Cloudflare Pages, Worker, DNS, Neon, Upstash, and OpenAI expo credentials"
 
 $confirm || echo "dry run only; pass --confirm to delete"
