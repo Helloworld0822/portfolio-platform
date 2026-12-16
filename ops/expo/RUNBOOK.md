@@ -8,7 +8,7 @@
 
 ## 배포 전 준비 (아직 미완)
 
-- 상태 워커: `ops/expo/wrangler.jsonc`의 KV id가 아직 `REPLACE_WITH_KV_ID`다. `wrangler kv namespace create expo-status`로 만든 id를 넣기 전에는 배포되지 않는다.
+- 상태 워커: `ops/expo/wrangler.jsonc`의 KV id를 실제 `expo-status` 네임스페이스로 채웠다.
 - 이 워크트리의 변경(허브 라우트, 오프라인 자료, 운영 스크립트, 포스터)은 아직 커밋되지 않았다. 배포 전에 커밋해야 배포본에 반영된다.
 
 ## 전날 리허설과 당일 시작

@@ -5,6 +5,5 @@
   "workers_dev": false,
   "routes": [{ "pattern": "status.helloworld0822.xyz", "custom_domain": true }],
   "triggers": { "crons": ["* * * * *"] },
-  // Fill the id after `wrangler kv namespace create expo-status`.
-  "kv_namespaces": [{ "binding": "STATUS", "id": "REPLACE_WITH_KV_ID" }]
+  "kv_namespaces": [{ "binding": "STATUS", "id": "f52d6ab144224f819b28d77b30e7f7b1" }]
 }
