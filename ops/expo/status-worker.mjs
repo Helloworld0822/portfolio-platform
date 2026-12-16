@@ -40,7 +40,15 @@ const page = (snapshot) => `<!doctype html><html lang="ko"><meta charset="utf-8"
   return `<li><a href="${t.url}">${t.name}</a><span class="${s && !s.up ? "down" : ""}">${label}</span></li>`;
 }).join("")}</ul>`;
 
-const currentSnapshot = (snapshot, now = Date.now()) => Object.fromEntries(Object.entries(snapshot).map(([id, result]) => [id, result.up && now - result.at > STALE_AFTER_MS ? { ...result, up: false } : result]));
+function currentSnapshot(snapshot, now = Date.now()) {
+  const current = {};
+  for (const { id } of targets) {
+    const result = snapshot[id];
+    if (!result) continue;
+    current[id] = result.up && now - result.at > STALE_AFTER_MS ? { ...result, up: false } : result;
+  }
+  return current;
+}
 
 export default {
   async scheduled(_event, env, ctx) {

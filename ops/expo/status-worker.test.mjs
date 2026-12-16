@@ -19,7 +19,9 @@ const sendWith = (hooks, statusFor = () => 200) => async (url) => {
 test("classifies network errors and non-2xx responses as down", async () => {
   const env = { STATUS: kv() };
   const snap = await check(env, sendWith([], (t) => t.id === "chatgend" ? 503 : 200), 1);
-  assert.equal(Object.keys(snap).length, targets.length);
+  const ids = ["neurovector", "forge", "portfolio", "chatgend", "dayflow", "mines", "instadetective"];
+  assert.deepEqual(targets.map(t => t.id), ids);
+  assert.deepEqual(Object.keys(snap), ids);
   assert.equal(snap[deadId].up, false);
   assert.equal(snap.chatgend.up, false);
   assert.equal(snap.portfolio.up, true);
@@ -49,7 +51,7 @@ test("alerts once per state change, not on first observation", async () => {
 
 test("serves status.json with CORS for the hub", async () => {
   const fresh = { id: "portfolio", up: true, at: Date.now(), ms: 8, status: 200 };
-  const env = { STATUS: kv({ portfolio: fresh }) };
+  const env = { STATUS: kv({ portfolio: fresh, stackbox: { id: "stackbox", up: true, at: 1 } }) };
   const res = await worker.fetch(new Request("https://status.helloworld0822.xyz/status.json"), env);
   assert.equal(res.headers.get("access-control-allow-origin"), "*");
   assert.deepEqual(await res.json(), { portfolio: fresh });
