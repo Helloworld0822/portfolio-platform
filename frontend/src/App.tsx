@@ -18,6 +18,7 @@ const Admin = lazy(() => import("./components/admin/Admin"));
 const BlogList = lazy(() => import("./components/blog/BlogList"));
 const BlogPost = lazy(() => import("./components/blog/BlogPost"));
 const ProjectDetail = lazy(() => import("./components/ProjectDetail"));
+const Expo = lazy(() => import("./components/Expo"));
 
 function Home() {
   const { data: profile, status } = usePublicData<Profile>("/api/profile");
@@ -76,6 +77,7 @@ function App() {
             <Route path="/admin" element={<Admin />} />
             <Route path="/projects/:id" element={<ProjectDetail />} />
             <Route path="/projects" element={<main><Projects archive /></main>} />
+            <Route path="/expo" element={<Expo />} />
           </Routes>
         </Suspense>
         <Footer />
